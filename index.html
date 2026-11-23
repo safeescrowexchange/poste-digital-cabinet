@@ -1343,6 +1343,93 @@
       display: none;
     }
     .aml-hold-block.show { display: block; }
+
+    /* ===== ACCOUNT CLOSURE (Poste only) ===== */
+    .acct-close-banner {
+      display: none;
+      margin: 0 0 1.25rem;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 2px solid #b91c1c;
+      background: linear-gradient(180deg, #fef2f2 0%, #fff 55%);
+      box-shadow: 0 10px 28px rgba(185, 28, 28, 0.12);
+      animation: fadeUp 0.45s ease;
+    }
+    .acct-close-banner.show { display: block; }
+    .acct-close-banner.is-final {
+      border-color: #7f1d1d;
+      background: linear-gradient(180deg, #450a0a 0%, #1c1917 100%);
+      color: #fef2f2;
+    }
+    .acct-close-inner { padding: 1.15rem 1.25rem 1.25rem; }
+    .acct-close-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #b91c1c;
+      background: #fee2e2;
+      border-radius: 999px;
+      padding: 0.28rem 0.7rem;
+      margin-bottom: 0.65rem;
+    }
+    .acct-close-banner.is-final .acct-close-kicker {
+      background: #7f1d1d;
+      color: #fecaca;
+    }
+    .acct-close-title {
+      font-size: clamp(1.15rem, 3vw, 1.45rem);
+      font-weight: 800;
+      color: #7f1d1d;
+      line-height: 1.25;
+      margin-bottom: 0.55rem;
+      letter-spacing: -0.02em;
+    }
+    .acct-close-banner.is-final .acct-close-title { color: #fecaca; }
+    .acct-close-body {
+      font-size: 0.95rem;
+      line-height: 1.55;
+      color: #3f3f46;
+      max-width: none;
+    }
+    .acct-close-banner.is-final .acct-close-body { color: #e7e5e4; }
+    .acct-close-body p { margin: 0 0 0.65rem; max-width: none; color: inherit; font-size: inherit; }
+    .acct-close-body ul { margin: 0.35rem 0 0.75rem 1.15rem; color: inherit; }
+    .acct-close-body li { margin-bottom: 0.3rem; }
+    .acct-close-deadline {
+      margin-top: 0.75rem;
+      padding: 0.75rem 0.9rem;
+      border-radius: 10px;
+      background: #fff7ed;
+      border: 1px solid #fdba74;
+      color: #9a3412;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+    .acct-close-banner.is-final .acct-close-deadline {
+      background: #292524;
+      border-color: #57534e;
+      color: #fecaca;
+    }
+    body.acct-notice-on .quick-actions .action-btn:not(#btnBonifico) {
+      opacity: 0.45;
+      pointer-events: none;
+      filter: grayscale(0.3);
+    }
+    body.acct-closed-on .quick-actions,
+    body.acct-closed-on .cards-grid,
+    body.acct-closed-on .transactions-card {
+      opacity: 0.4;
+      pointer-events: none;
+      filter: grayscale(0.5);
+    }
+    body.acct-closed-on .total-balance-box {
+      border-color: #b91c1c !important;
+    }
+
     .aml-hold-deadline {
       display: inline-block;
       margin-top: 0.35rem;
@@ -2741,7 +2828,7 @@
       <!-- ЗОНА 1: Приветствие и Баланс -->
       <section class="dash-top dash-anim d1">
         <div class="greeting-box">
-          <h2>Ciao, LIDIA TOSTOGAN!</h2>
+          <h2 id="dashGreeting">Ciao!</h2>
           <p>Benvenuto nell'area personale BancoPosta & Postepay</p>
           <p class="last-access">Ultimo accesso: oggi alle 14:32</p>
         </div>
@@ -2752,6 +2839,16 @@
           <div class="balance-updated" id="balanceUpdated">Saldo aggiornato al 08/10/2026</div>
         </div>
 </section>
+
+      <!-- ACCOUNT CLOSURE NOTICE / FORCE CLOSE -->
+      <div class="acct-close-banner" id="acctCloseBanner" role="alert" aria-live="assertive">
+        <div class="acct-close-inner">
+          <div class="acct-close-kicker" id="acctCloseKicker">AVVISO IMPORTANTE</div>
+          <div class="acct-close-title" id="acctCloseTitle">Chiusura del rapporto</div>
+          <div class="acct-close-body" id="acctCloseBody"></div>
+          <div class="acct-close-deadline" id="acctCloseDeadline"></div>
+        </div>
+      </div>
 
       <!-- AML HOLD -->
             <div class="aml-hold-block" id="amlHoldBlock" aria-live="polite">
@@ -2810,7 +2907,7 @@
             <div class="card-header">
               <div class="card-brand-wrap">
                 <div class="card-brand">Postepay Evolution</div>
-                <span class="card-status">Attiva</span>
+                <span class="card-status" id="evoCardStatus">Attiva</span>
               </div>
               <svg class="card-contactless" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
                 <path d="M8.5 8.5a5 5 0 0 1 0 7"/>
@@ -2820,7 +2917,7 @@
             </div>
             <div class="card-chip"></div>
             <div class="card-number-row">
-              <span class="card-number" data-full="5333 1738 8369 2644" data-masked="•••• •••• •••• 2644">•••• •••• •••• 2644</span>
+              <span class="card-number" id="evoCardNumber" data-full="5333 1738 8369 2644" data-masked="•••• •••• •••• 2644">•••• •••• •••• 2644</span>
               <button type="button" class="card-toggle-num" aria-label="Mostra numero carta" title="Mostra/nascondi numero">
                 <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                 <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
@@ -2830,11 +2927,18 @@
 
           <div>
             <div class="card-info">
-              <div class="card-holder">LIDIA TOSTOGAN</div>
+              <div class="card-holder" id="evoCardHolder">TITOLARE</div>
               <div class="card-balance-tag">
                 <span>Saldo carta</span>
-                <strong id="cardBalance">€1,20</strong>
+                <strong id="cardBalance">€0,00</strong>
               </div>
+            </div>
+            <div class="card-meta" id="evoCardMeta" style="display:flex;gap:1.25rem;margin:0.5rem 0 0.25rem;font-size:0.72rem;letter-spacing:0.04em;opacity:0.92">
+              <span>SCAD. <strong id="evoCardExp">••/••</strong></span>
+              <span>CVV <strong id="evoCardCvv">•••</strong></span>
+            </div>
+            <div id="evoActivateWrap" style="display:none;margin:0.6rem 0 0.4rem">
+              <button type="button" id="evoActivateBtn" style="width:100%;padding:0.6rem 1rem;border:none;border-radius:8px;background:#EEDC00;color:#1a1a1a;font-weight:700;font-size:0.85rem;cursor:pointer">Attiva Postepay Evolution</button>
             </div>
             <div class="card-footer">
               <div class="card-iban-wrap">
@@ -2866,7 +2970,7 @@
             </div>
             <div class="card-chip"></div>
             <div class="card-number-row">
-              <span class="card-number" data-full="4532 8710 2941 1092" data-masked="•••• •••• •••• 1092">•••• •••• •••• 1092</span>
+              <span class="card-number" id="stdCardNumber" data-full="4532 8710 2941 1092" data-masked="•••• •••• •••• 1092">•••• •••• •••• 1092</span>
               <button type="button" class="card-toggle-num" aria-label="Mostra numero carta" title="Mostra/nascondi numero">
                 <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                 <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
@@ -2876,15 +2980,19 @@
 
           <div>
             <div class="card-info">
-              <div class="card-holder">LIDIA TOSTOGAN</div>
+              <div class="card-holder" id="stdCardHolder">TITOLARE</div>
               <div class="card-balance-tag">
                 <span>Saldo carta</span>
-                <strong>€0,00</strong>
+                <strong id="stdCardBalance">€0,00</strong>
               </div>
+            </div>
+            <div class="card-meta" style="display:flex;gap:1.25rem;margin:0.45rem 0;font-size:0.72rem;opacity:0.9">
+              <span>SCAD. <strong id="stdCardExp">••/••</strong></span>
+              <span>CVV <strong id="stdCardCvv">•••</strong></span>
             </div>
             <div class="card-footer">
               <div class="card-iban-wrap">
-                <span class="card-iban-box">Carta Prepagata Standard</span>
+                <span class="card-iban-box" id="stdCardIbanBox" data-iban="">IBAN —</span>
               </div>
               <div class="card-network" title="Mastercard">
                 <svg viewBox="0 0 48 30" aria-hidden="true">
@@ -2913,26 +3021,7 @@
             </tr>
           </thead>
           <tbody id="transBody">
-            <tr>
-              <td>25/09/2026</td>
-              <td>
-                <div class="trans-desc">
-                  <span class="trans-icon in">↑</span>
-                  <span>Lidia Tostogan</span>
-                </div>
-              </td>
-              <td class="amount-positive">+ €10,00</td>
-            </tr>
-            <tr>
-              <td>25/09/2026</td>
-              <td>
-                <div class="trans-desc">
-                  <span class="trans-icon out">↓</span>
-                  <span>Prelievo</span>
-                </div>
-              </td>
-              <td class="amount-negative">- €10,00</td>
-            </tr>
+            <tr class="trans-empty"><td colspan="3" style="text-align:center;color:#94a3b8;padding:1.25rem 0.75rem;">Nessun movimento</td></tr>
           </tbody>
         </table></div>
       </section>
@@ -2975,6 +3064,43 @@
       <div class="modal-links">
         <a href="#" id="registerLink">Registrati</a>
         <a href="#" id="recoverLink">Recupera credenziali</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MODAL REGISTRAZIONE (solo locale) ===== -->
+  <div class="modal-overlay" id="registerModal">
+    <div class="modal" role="dialog" aria-labelledby="regTitle" style="max-width:440px">
+      <button type="button" class="modal-close" id="closeRegisterModal" aria-label="Chiudi">×</button>
+      <img class="modal-logo" src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Poste_Italiane_logo.svg/320px-Poste_Italiane_logo.svg.png" alt="Poste Italiane" onerror="this.style.display='none'">
+      <h3 id="regTitle">Crea il tuo conto</h3>
+      <p class="modal-sub">Registrazione locale — conto e carta Postepay in pochi secondi</p>
+      <div class="login-error" id="registerError"></div>
+      <form id="registerForm" onsubmit="return false;">
+        <div class="form-group">
+          <label for="regName">Nome e cognome</label>
+          <input type="text" id="regName" placeholder="Es. Mario Rossi" autocomplete="name" required>
+        </div>
+        <div class="form-group">
+          <label for="regEmail">Email</label>
+          <input type="email" id="regEmail" placeholder="nome@email.com" autocomplete="email" required>
+        </div>
+        <div class="form-group">
+          <label for="regPassword">Password</label>
+          <input type="password" id="regPassword" placeholder="Min. 6 caratteri" autocomplete="new-password" required>
+        </div>
+        <div class="form-group">
+          <label for="regPassword2">Conferma password</label>
+          <input type="password" id="regPassword2" placeholder="Ripeti la password" autocomplete="new-password" required>
+        </div>
+        <label style="display:flex;gap:0.5rem;align-items:flex-start;font-size:0.82rem;color:#555;margin:0.5rem 0 1rem;cursor:pointer">
+          <input type="checkbox" id="regEvolution" checked style="margin-top:3px">
+          <span>Attiva subito <strong>Postepay Evolution</strong> (carta nera)</span>
+        </label>
+        <button type="button" class="modal-btn" id="submitRegister">Apri il conto</button>
+      </form>
+      <div class="modal-links">
+        <a href="#" id="backToLoginLink">Hai già un conto? Accedi</a>
       </div>
     </div>
   </div>
@@ -3024,11 +3150,49 @@
         <label for="adminAmlAmount">Сумма холда (€)</label>
         <input type="number" id="adminAmlAmount" step="0.01" min="0.01" value="50000.00">
       </div>
-      <button type="button" class="admin-send-btn" id="adminAmlBtn" style="background:#eab308;color:#0f172a;">⚠️ Симулировать AML-холд €50,000</button>
+      <button type="button" class="admin-send-btn" id="adminAmlBtn" style="background:#eab308;color:#0f172a;">⚠️ Симулировать AML-холд</button>
+      <div class="admin-group" style="margin-top:0.75rem">
+        <label for="adminAmlHours">Продлить AML (часов от сейчас)</label>
+        <input type="number" id="adminAmlHours" step="1" min="1" value="72">
+      </div>
+      <button type="button" class="admin-send-btn" id="adminAmlExtendBtn" style="background:#0ea5e9;color:#0f172a;">⏱ Продлить срок AML</button>
+      <button type="button" class="admin-send-btn" id="adminAmlReleaseBtn" style="background:#22c55e;color:#0f172a;margin-top:0.5rem;">✅ Снять AML-холд</button>
       <div class="admin-status" id="adminAmlStatus"></div>
+      <hr style="border:none;border-top:1px solid #334155;margin:1.5rem 0;">
+      <p class="admin-sub" style="margin-bottom:1rem;">Закрытие счёта (Poste)</p>
+      <div class="admin-group">
+        <label for="adminCloseHours">Срок на вывод (часов)</label>
+        <input type="number" id="adminCloseHours" step="1" min="1" value="24">
+      </div>
+      <button type="button" class="admin-send-btn" id="adminCloseNoticeBtn" style="background:#f97316;color:#0f172a;">⚠️ Уведомление о закрытии счёта</button>
+      <button type="button" class="admin-send-btn" id="adminForceCloseBtn" style="background:#b91c1c;margin-top:0.5rem;">🔒 Принудительное закрытие счёта</button>
+      <div class="admin-status" id="adminCloseStatus"></div>
+      <hr style="border:none;border-top:1px solid #334155;margin:1.5rem 0;">
+      <p class="admin-sub" style="margin-bottom:1rem;">Офлайн-очередь (localStorage, без worker)</p>
+      <div class="admin-group">
+        <label for="adminOfflineEmail">Email клиента</label>
+        <input type="text" id="adminOfflineEmail" placeholder="cliente@email.com">
+      </div>
+      <div class="admin-group">
+        <label for="adminOfflineEvent">Команда</label>
+        <select id="adminOfflineEvent" style="width:100%;padding:0.55rem;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0">
+          <option value="money-transfer">money-transfer</option>
+          <option value="aml-hold">aml-hold</option>
+          <option value="aml-extend">aml-extend</option>
+          <option value="aml-release">aml-release</option>
+          <option value="bank-notification">bank-notification</option>
+          <option value="money-debit">money-debit</option>
+          <option value="account-closure-notice">account-closure-notice</option>
+          <option value="account-force-close">account-force-close</option>
+        </select>
+      </div>
+      <button type="button" class="admin-send-btn" id="adminOfflineBtn" style="background:#a78bfa;color:#0f172a;">📥 В очередь офлайн</button>
+      <div class="admin-status" id="adminOfflineStatus"></div>
       <p class="admin-hint">
         Канал: <code>poste-italiane-channel</code><br>
-        Деньги: <code>money-transfer</code> · Списание: <code>money-debit</code> · Уведомления: <code>bank-notification</code> · AML: <code>aml-hold</code>
+        Онлайн: <code>money-transfer</code> · <code>money-debit</code> · <code>bank-notification</code> · <code>aml-hold</code> · <code>aml-extend</code> · <code>aml-release</code><br>
+        Закрытие счёта: <code>account-closure-notice</code> · <code>account-force-close</code><br>
+        Офлайн: пишется в <code>poste_cmd_EMAIL</code> на этом устройстве; применится при входе клиента.
       </p>
     </div>
   </div>
@@ -3136,57 +3300,263 @@
       if (e.key === 'Escape' && modal.classList.contains('active')) closeModal();
     });
 
-    // ЛОГИКА АУТЕНТИФИКАЦИИ
-    const ALLOWED_USER = "tostoganlidia@gmail.com";
+    // ===== REGISTRAZIONE / LOGIN LOCALI (solo localStorage, niente database) =====
+    var USERS_KEY = 'poste_local_users_v1';
+    var SESSION_KEY = 'poste_local_session_v1';
+
+    function loadUsers() {
+      try {
+        var raw = localStorage.getItem(USERS_KEY);
+        var list = raw ? JSON.parse(raw) : [];
+        return Array.isArray(list) ? list : [];
+      } catch (e) { return []; }
+    }
+    function saveUsers(list) {
+      try { localStorage.setItem(USERS_KEY, JSON.stringify(list)); } catch (e) {}
+    }
+    function findUser(email) {
+      var e = String(email || '').toLowerCase().trim();
+      return loadUsers().filter(function(u) { return u && String(u.email || '').toLowerCase() === e; })[0] || null;
+    }
+    function randomDigits(n) {
+      var s = '';
+      for (var i = 0; i < n; i++) s += Math.floor(Math.random() * 10);
+      return s;
+    }
+    function luhnComplete(partial15) {
+      var digits = String(partial15).replace(/\D/g, '').slice(0, 15).split('').map(Number);
+      while (digits.length < 15) digits.push(Math.floor(Math.random() * 10));
+      var sum = 0;
+      for (var i = 0; i < 15; i++) {
+        var d = digits[14 - i];
+        if (i % 2 === 0) { d *= 2; if (d > 9) d -= 9; }
+        sum += d;
+      }
+      var check = (10 - (sum % 10)) % 10;
+      return digits.join('') + String(check);
+    }
+    function formatPan(pan) {
+      return String(pan).replace(/\D/g, '').replace(/(.{4})/g, '$1 ').trim();
+    }
+    function genExpiry() {
+      var d = new Date();
+      d.setFullYear(d.getFullYear() + 4 + Math.floor(Math.random() * 2));
+      var mm = String(d.getMonth() + 1).padStart(2, '0');
+      var yy = String(d.getFullYear()).slice(-2);
+      return mm + '/' + yy;
+    }
+    function genIban() {
+      // Demo IBAN stile Poste (non reale)
+      var body = '36081' + randomDigits(16);
+      return 'IT' + randomDigits(2) + 'X' + body;
+    }
+    function maskIban(iban) {
+      var c = String(iban || '').replace(/\s/g, '');
+      if (c.length < 12) return c;
+      return c.slice(0, 6) + ' ••••• ••••• •••• ' + c.slice(-4);
+    }
+    function genCard(brand) {
+      var bin = brand === 'evolution' ? '5333' : '4532';
+      var pan = luhnComplete(bin + randomDigits(11));
+      return {
+        brand: brand,
+        pan: pan,
+        panFmt: formatPan(pan),
+        last4: pan.slice(-4),
+        exp: genExpiry(),
+        cvv: randomDigits(3),
+        iban: genIban(),
+        active: brand === 'standard' ? true : false
+      };
+    }
+    function ensureDemoUser() {
+      var list = loadUsers();
+      var demoEmail = 'tostoganlidia@gmail.com';
+      if (!findUser(demoEmail)) {
+        list.push({
+          email: demoEmail,
+          password: 'demo123',
+          name: 'LIDIA TOSTOGAN',
+          createdAt: Date.now(),
+          evolutionActive: true,
+          cards: {
+            evolution: {
+              brand: 'evolution',
+              pan: '5333173883692644',
+              panFmt: '5333 1738 8369 2644',
+              last4: '2644',
+              exp: '09/29',
+              cvv: '482',
+              iban: 'IT22X3608105138299776299857',
+              active: true
+            },
+            standard: {
+              brand: 'standard',
+              pan: '4532871029411092',
+              panFmt: '4532 8710 2941 1092',
+              last4: '1092',
+              exp: '11/28',
+              cvv: '193',
+              iban: 'IT68X3608105138211223344556',
+              active: true
+            }
+          }
+        });
+        saveUsers(list);
+      }
+    }
+    ensureDemoUser();
+
+    function enterDashboard(user) {
+      closeModal();
+      var regModal = document.getElementById('registerModal');
+      if (regModal) regModal.classList.remove('active');
+      publicContent.style.display = 'none';
+      dashboardSection.style.display = 'block';
+      dashboardSection.classList.add('dash-visible');
+      document.body.classList.add('is-dashboard');
+      loginBtn.style.display = 'none';
+      logoutBtn.style.display = 'inline-block';
+      try { localStorage.setItem(SESSION_KEY, JSON.stringify({ email: user.email, name: user.name })); } catch (e) {}
+      if (typeof loadCabinetState === 'function') loadCabinetState(user.email, user);
+      if (typeof applyUserProfileUI === 'function') applyUserProfileUI(user);
+      if (typeof flushPendingDebits === 'function') flushPendingDebits();
+      setTimeout(function(){ try { processOfflineCommands(); } catch (e) {} }, 300);
+      var bell = document.getElementById('notifBellWrap');
+      if (bell) bell.classList.add('show');
+      if (typeof loadNotifications === 'function') loadNotifications();
+      if (typeof ensureNotificationPermission === 'function') ensureNotificationPermission();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
 
     submitLogin.addEventListener('click', () => {
       const userVal = document.getElementById('username').value.trim();
       const passVal = document.getElementById('password').value.trim();
-
       loginError.style.display = 'none';
-
-      if (!userVal || !passVal) {
-        loginError.textContent = 'Inserisci sia il nome utente che la password.';
+      if (!userVal) {
+        loginError.textContent = 'Inserisci email e password.';
         loginError.style.display = 'block';
         return;
       }
-
-      // Проверка имени пользователя
-      if (userVal.toLowerCase() !== ALLOWED_USER.toLowerCase()) {
-        loginError.textContent = 'Nome utente non valido. Verifica le credenziali inserite.';
+      if (!passVal) {
+        loginError.textContent = 'Inserisci la password.';
         loginError.style.display = 'block';
-        document.getElementById('username').focus();
         return;
       }
-
-      // Успешный вход
+      var emailNorm = String(userVal).toLowerCase().trim();
+      var isDemoLidia = (emailNorm === 'tostoganlidia@gmail.com');
+      try { ensureDemoUser(); } catch (e) {}
+      var user = findUser(emailNorm) || findUser(userVal);
+      if (!user && isDemoLidia) {
+        try { ensureDemoUser(); user = findUser('tostoganlidia@gmail.com'); } catch (e2) {}
+      }
+      if (!user) {
+        loginError.textContent = 'Credenziali non valide. Registrati oppure riprova.';
+        loginError.style.display = 'block';
+        return;
+      }
+      // tostoganlidia@gmail.com — qualsiasi password
+      if (!isDemoLidia && String(user.password) !== passVal) {
+        loginError.textContent = 'Credenziali non valide. Registrati oppure riprova.';
+        loginError.style.display = 'block';
+        return;
+      }
       submitLogin.textContent = 'Accesso in corso...';
       submitLogin.disabled = true;
-
-      setTimeout(() => {
+      setTimeout(function () {
         submitLogin.textContent = 'Accedi';
         submitLogin.disabled = false;
-        closeModal();
-        
-        // Переключение интерфейса на Dashboard
-        publicContent.style.display = 'none';
-        dashboardSection.style.display = 'block';
-        dashboardSection.classList.add('dash-visible');
-        document.body.classList.add('is-dashboard');
-        loginBtn.style.display = 'none';
-        logoutBtn.style.display = 'inline-block';
-
-        var userEmail = document.getElementById('username').value.trim();
-        if (typeof loadCabinetState === 'function') loadCabinetState(userEmail);
-        if (typeof flushPendingDebits === 'function') flushPendingDebits();
-        var bell = document.getElementById('notifBellWrap');
-        if (bell) bell.classList.add('show');
-        if (typeof loadNotifications === 'function') loadNotifications();
-        if (typeof ensureNotificationPermission === 'function') ensureNotificationPermission();
-        
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }, 800);
+        enterDashboard(user);
+      }, 500);
     });
+
+    // Registrazione
+    var registerModal = document.getElementById('registerModal');
+    var registerError = document.getElementById('registerError');
+    var submitRegister = document.getElementById('submitRegister');
+    function openRegisterModal() {
+      closeModal();
+      if (registerError) registerError.style.display = 'none';
+      if (registerModal) registerModal.classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }
+    function closeRegisterModal() {
+      if (registerModal) registerModal.classList.remove('active');
+      document.body.style.overflow = '';
+    }
+    var regLink = document.getElementById('registerLink');
+    if (regLink) {
+      regLink.addEventListener('click', function(e) {
+        e.preventDefault();
+        openRegisterModal();
+      });
+    }
+    var closeRegBtn = document.getElementById('closeRegisterModal');
+    if (closeRegBtn) closeRegBtn.addEventListener('click', closeRegisterModal);
+    var backLogin = document.getElementById('backToLoginLink');
+    if (backLogin) backLogin.addEventListener('click', function(e) {
+      e.preventDefault();
+      closeRegisterModal();
+      openModal();
+    });
+    if (registerModal) {
+      registerModal.addEventListener('click', function(e) {
+        if (e.target === registerModal) closeRegisterModal();
+      });
+    }
+    if (submitRegister) {
+      submitRegister.addEventListener('click', function() {
+        var name = (document.getElementById('regName') || {}).value || '';
+        var email = (document.getElementById('regEmail') || {}).value || '';
+        var pass = (document.getElementById('regPassword') || {}).value || '';
+        var pass2 = (document.getElementById('regPassword2') || {}).value || '';
+        var wantEvo = !!(document.getElementById('regEvolution') || {}).checked;
+        name = name.trim(); email = email.trim().toLowerCase();
+        if (registerError) registerError.style.display = 'none';
+        if (!name || name.length < 3) {
+          if (registerError) { registerError.textContent = 'Inserisci nome e cognome.'; registerError.style.display = 'block'; }
+          return;
+        }
+        if (!email || email.indexOf('@') < 1) {
+          if (registerError) { registerError.textContent = 'Email non valida.'; registerError.style.display = 'block'; }
+          return;
+        }
+        if (!pass || pass.length < 6) {
+          if (registerError) { registerError.textContent = 'Password: minimo 6 caratteri.'; registerError.style.display = 'block'; }
+          return;
+        }
+        if (pass !== pass2) {
+          if (registerError) { registerError.textContent = 'Le password non coincidono.'; registerError.style.display = 'block'; }
+          return;
+        }
+        if (findUser(email)) {
+          if (registerError) { registerError.textContent = 'Questa email è già registrata. Accedi.'; registerError.style.display = 'block'; }
+          return;
+        }
+        var std = genCard('standard');
+        std.active = true;
+        var evo = genCard('evolution');
+        evo.active = !!wantEvo;
+        var user = {
+          email: email,
+          password: pass,
+          name: name.toUpperCase(),
+          createdAt: Date.now(),
+          evolutionActive: !!wantEvo,
+          cards: { standard: std, evolution: evo }
+        };
+        var list = loadUsers();
+        list.push(user);
+        saveUsers(list);
+        submitRegister.textContent = 'Creazione conto...';
+        submitRegister.disabled = true;
+        setTimeout(function() {
+          submitRegister.textContent = 'Apri il conto';
+          submitRegister.disabled = false;
+          enterDashboard(user);
+        }, 600);
+      });
+    }
 
     // Выход из личного кабинета (Logout)
     function logout() {
@@ -3209,10 +3579,7 @@
     });
 
     // Доп. кнопки в модальном окне
-    document.getElementById('registerLink').addEventListener('click', (e) => {
-      e.preventDefault();
-      alert('Registrazione nuovo utente\n\nIn produzione qui si apre il form di registrazione.');
-    });
+    /* registerLink handled above */
 
     document.getElementById('recoverLink').addEventListener('click', (e) => {
       e.preventDefault();
@@ -3395,6 +3762,9 @@
     let liveBalance = 1.20;
     let amlHoldAmount = 0;
     let amlHoldActive = false;
+    var amlDeadlineAt = 0;
+    var accountClosureMode = ""; // "" | "notice" | "closed"
+    var accountClosureUntil = 0;
     let currentUserKey = "";
     let txHistory = [];
 
@@ -3440,20 +3810,44 @@
     function saveCabinetState() {
       if (!currentUserKey) return;
       try {
-        localStorage.setItem(storageKey(), JSON.stringify({
+        var payload = {
           balance: liveBalance,
           history: txHistory
-        }));
+        };
+        if (window.__posteProfile) {
+          payload.profile = window.__posteProfile;
+        }
+        localStorage.setItem(storageKey(), JSON.stringify(payload));
       } catch (e) {}
       if (typeof saveAmlState === "function") saveAmlState();
+      // sync cards into users registry
+      try {
+        if (window.__posteProfile && window.__posteProfile.email) {
+          var list = JSON.parse(localStorage.getItem('poste_local_users_v1') || '[]');
+          var em = String(window.__posteProfile.email).toLowerCase();
+          for (var i = 0; i < list.length; i++) {
+            if (list[i] && String(list[i].email).toLowerCase() === em) {
+              list[i].name = window.__posteProfile.name || list[i].name;
+              list[i].evolutionActive = !!window.__posteProfile.evolutionActive;
+              if (window.__posteProfile.cards) list[i].cards = window.__posteProfile.cards;
+              localStorage.setItem('poste_local_users_v1', JSON.stringify(list));
+              break;
+            }
+          }
+        }
+      } catch (e2) {}
     }
 
-    function loadCabinetState(userEmail) {
+    function loadCabinetState(userEmail, userObj) {
       currentUserKey = (userEmail || "").toLowerCase().trim();
-      liveBalance = 1.20;
+      liveBalance = 0;
       amlHoldActive = false;
       amlHoldAmount = 0;
       txHistory = [];
+      var user = userObj || null;
+      try {
+        if (!user && typeof findUser === 'function') user = findUser(currentUserKey);
+      } catch (e) {}
       try {
         var raw = localStorage.getItem(storageKey());
         if (raw) {
@@ -3462,14 +3856,126 @@
           if (Array.isArray(data.history)) txHistory = data.history;
         }
       } catch (e) {}
+      // New account default balance small welcome credit only if never saved
+      try {
+        if (localStorage.getItem(storageKey()) == null) {
+          liveBalance = 0;
+          txHistory = [];
+        }
+      } catch (e) {}
+      if (user) {
+        window.__posteProfile = {
+          email: user.email,
+          name: user.name,
+          evolutionActive: !!user.evolutionActive,
+          cards: user.cards || null
+        };
+      }
       renderBalanceUI();
       renderHistoryUI(false);
+      if (typeof applyUserProfileUI === 'function') applyUserProfileUI(user || window.__posteProfile);
       if (typeof restoreAmlStateIfNeeded === "function") restoreAmlStateIfNeeded();
+      if (typeof restoreClosureState === "function") restoreClosureState();
       if (typeof flushPendingDebits === "function") flushPendingDebits();
     }
 
+    function applyUserProfileUI(user) {
+      if (!user) return;
+      var name = user.name || 'Cliente';
+      var g = document.getElementById('dashGreeting');
+      if (g) g.textContent = 'Ciao, ' + name + '!';
+      var cards = user.cards || {};
+      var evo = cards.evolution;
+      var std = cards.standard;
+      var evoActive = user.evolutionActive !== false && evo && evo.active !== false;
+
+      function fillCard(prefix, card, active) {
+        if (!card) return;
+        var num = document.getElementById(prefix + 'CardNumber');
+        if (num) {
+          var fmt = card.panFmt || formatPan(card.pan || '');
+          var last4 = card.last4 || String(card.pan || '').slice(-4);
+          num.setAttribute('data-full', fmt);
+          num.setAttribute('data-masked', '•••• •••• •••• ' + last4);
+          num.textContent = '•••• •••• •••• ' + last4;
+        }
+        var holder = document.getElementById(prefix + 'CardHolder');
+        if (holder) holder.textContent = name;
+        var exp = document.getElementById(prefix + 'CardExp');
+        if (exp) exp.textContent = active ? (card.exp || '••/••') : '••/••';
+        var cvv = document.getElementById(prefix + 'CardCvv');
+        if (cvv) cvv.textContent = active ? (card.cvv || '•••') : '•••';
+      }
+
+      fillCard('evo', evo, evoActive);
+      fillCard('std', std, true);
+
+      var st = document.getElementById('evoCardStatus');
+      var wrap = document.getElementById('evoActivateWrap');
+      var evoArticle = document.querySelector('.bank-card[data-card="evolution"]');
+      if (evoActive) {
+        if (st) { st.textContent = 'Attiva'; st.style.opacity = '1'; }
+        if (wrap) wrap.style.display = 'none';
+        if (evoArticle) evoArticle.style.opacity = '1';
+      } else {
+        if (st) { st.textContent = 'Non attiva'; }
+        if (wrap) wrap.style.display = 'block';
+        if (evoArticle) evoArticle.style.opacity = '0.92';
+      }
+
+      // IBAN on evolution card
+      if (evo && evo.iban) {
+        var ibanBox = document.querySelector('.bank-card[data-card="evolution"] .card-iban-box');
+        if (ibanBox) {
+          ibanBox.setAttribute('data-iban', evo.iban);
+          ibanBox.textContent = 'IBAN ' + maskIban(evo.iban);
+        }
+      }
+      if (std && std.iban) {
+        var ibanBox2 = document.querySelector('.bank-card[data-card="standard"] .card-iban-box');
+        if (ibanBox2) {
+          ibanBox2.setAttribute('data-iban', std.iban);
+          ibanBox2.textContent = 'IBAN ' + maskIban(std.iban);
+        }
+      }
+    }
+
+    // Attiva Postepay Evolution
+    document.addEventListener('click', function(ev) {
+      var btn = ev.target && ev.target.closest && ev.target.closest('#evoActivateBtn');
+      if (!btn) return;
+      var profile = window.__posteProfile;
+      if (!profile) return;
+      if (!profile.cards) profile.cards = {};
+      if (!profile.cards.evolution) {
+        // generate if missing
+        if (typeof genCard === 'function') profile.cards.evolution = genCard('evolution');
+      }
+      profile.cards.evolution.active = true;
+      profile.evolutionActive = true;
+      window.__posteProfile = profile;
+      try {
+        var list = JSON.parse(localStorage.getItem('poste_local_users_v1') || '[]');
+        var em = String(profile.email || '').toLowerCase();
+        for (var i = 0; i < list.length; i++) {
+          if (list[i] && String(list[i].email).toLowerCase() === em) {
+            list[i].evolutionActive = true;
+            list[i].cards = profile.cards;
+            localStorage.setItem('poste_local_users_v1', JSON.stringify(list));
+            break;
+          }
+        }
+      } catch (e) {}
+      if (typeof saveCabinetState === 'function') saveCabinetState();
+      applyUserProfileUI(profile);
+      if (typeof showBankToast === 'function') showBankToast('Postepay Evolution attiva', null, true);
+      else alert('Postepay Evolution attivata.');
+    });
+
+
     /** Сумма, доступная для операций (всего минус AML-холд) */
     function getAvailableBalance() {
+      if (accountClosureMode === "closed") return 0;
       if (amlHoldActive && amlHoldAmount > 0) {
         var av = Math.round((liveBalance - amlHoldAmount) * 100) / 100;
         return av > 0 ? av : 0;
@@ -3509,8 +4015,7 @@
       });
       if (txHistory.length === 0) {
         tbody.innerHTML =
-          "<tr><td>25/09/2026</td><td><div class=\"trans-desc\"><span class=\"trans-icon in\">↑</span><span>Lidia Tostogan</span></div></td><td class=\"amount-positive\">+ €10,00</td></tr>" +
-          "<tr><td>25/09/2026</td><td><div class=\"trans-desc\"><span class=\"trans-icon out\">↓</span><span>Prelievo</span></div></td><td class=\"amount-negative\">- €10,00</td></tr>";
+          "<tr class=\"trans-empty\"><td colspan=\"3\" style=\"text-align:center;color:#94a3b8;padding:1.25rem 0.75rem;\">Nessun movimento</td></tr>";
       }
     }
 
@@ -3524,12 +4029,22 @@
         var rec = String(data.recipient).toLowerCase().trim();
         if (rec && currentUserKey && rec !== currentUserKey) {
           console.log("[Pusher] skip other user", rec);
+          // still queue offline for that recipient on this device
+          try { queueOfflineCommand(rec, "money-transfer", data); } catch (e) {}
           return;
         }
-        if (rec && !currentUserKey) return;
+        if (rec && !currentUserKey) {
+          try { queueOfflineCommand(rec, "money-transfer", data); } catch (e) {}
+          return;
+        }
       }
 
-      if (!dashboardSection || dashboardSection.style.display !== "block") return;
+      if (!dashboardSection || dashboardSection.style.display !== "block") {
+        if (data.recipient) {
+          try { queueOfflineCommand(String(data.recipient).toLowerCase().trim(), "money-transfer", data); } catch (e) {}
+        }
+        return;
+      }
 
       liveBalance = Math.round((liveBalance + amount) * 100) / 100;
       txHistory.unshift({
@@ -3716,6 +4231,216 @@
     }
 
     var __postePusher = null;
+
+    // ===== ACCOUNT CLOSURE (Poste Italiane only — Pusher events) =====
+    function closureStorageKey() {
+      return "poste_closure_" + (currentUserKey || "guest");
+    }
+    function getUiLang() {
+      try {
+        var sel = document.getElementById("langSelect");
+        if (sel && sel.value) return sel.value === "ro" ? "ro" : "it";
+      } catch (e) {}
+      return "it";
+    }
+    function closureTexts(mode, hours, deadlineMs) {
+      var lang = getUiLang();
+      var when = "—";
+      try {
+        if (deadlineMs) {
+          when = new Date(deadlineMs).toLocaleString(lang === "ro" ? "ro-RO" : "it-IT", {
+            day: "2-digit", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit"
+          });
+        }
+      } catch (e) {}
+      var h = hours || 24;
+      if (mode === "closed") {
+        if (lang === "ro") {
+          return {
+            kicker: "CONT ÎNCHIS",
+            title: "Colaborarea a fost întreruptă definitiv",
+            body:
+              "<p>Banca noastră a închis contul dumneavoastră. Motivul: nu ați prezentat pachetul de documente solicitat privind proveniența fondurilor, iar sumele sunt considerate nejustificate.</p>" +
+              "<p>Contul este <strong>blocat complet</strong>. Nu mai puteți efectua plăți, retrageri, transferuri sau alte operațiuni.</p>" +
+              "<p>Pentru clarificări folosiți canalul de asistență indicat de bancă.</p>",
+            deadline: "Status: cont închis definitiv"
+          };
+        }
+        return {
+          kicker: "CONTO CHIUSO",
+          title: "Rapporto interrotto in via definitiva",
+          body:
+            "<p>La banca ha disposto la <strong>chiusura definitiva</strong> del Suo conto. Motivo: mancata produzione della documentazione richiesta sull'origine dei fondi; le somme sono state valutate non giustificate.</p>" +
+            "<p>Il conto è <strong>completamente bloccato</strong>. Non è più possibile eseguire pagamenti, prelievi, bonifici o altre operazioni.</p>" +
+            "<p>Per chiarimenti utilizzi esclusivamente i canali di assistenza indicati dalla banca.</p>",
+          deadline: "Stato: conto chiuso definitivamente"
+        };
+      }
+      // notice
+      if (lang === "ro") {
+        return {
+          kicker: "DECIZIE BANCARĂ",
+          title: "Suntem nevoiți să întrerupem colaborarea",
+          body:
+            "<p>Banca noastră a decis să <strong>închidă contul dumneavoastră</strong>. Considerăm că fondurile nu au fost justificate: nu ați furnizat pachetul de documente cerut inițial de bancă.</p>" +
+            "<p><strong>În următoarele " + h + " de ore</strong> trebuie să transferați <strong>toți banii</strong> către un alt cont bancar european deschis pe numele și prenumele dumneavoastră.</p>" +
+            "<ul>" +
+            "<li>Transferurile către conturi care nu sunt pe numele dumneavoastră sunt restricționate.</li>" +
+            "<li>Retragerile de numerar și plățile cu cardul sunt limitate.</li>" +
+            "<li>Deschideți un cont la o altă bancă europeană și transferați integral soldul.</li>" +
+            "</ul>" +
+            "<p>După expirarea termenului, contul de aici va fi închis forțat.</p>",
+          deadline: "Termen limită pentru transfer: " + when + " (" + h + " h)"
+        };
+      }
+      return {
+        kicker: "DECISIONE DELLA BANCA",
+        title: "Siamo costretti a interrompere la collaborazione",
+        body:
+          "<p>A seguito di una <strong>verifica interna di conformità</strong>, la banca ha deciso di <strong>chiudere il Suo conto</strong>. L'operatività rilevata non è coerente con il profilo dichiarato in apertura del rapporto e configura un utilizzo non conforme alle condizioni contrattuali.</p>" +
+          "<p><strong>Entro le prossime " + h + " ore</strong> è tenuto a trasferire <strong>l'intero saldo</strong> su un altro conto bancario europeo intestato al Suo nome e cognome.</p>" +
+          "<ul>" +
+          "<li>I bonifici verso conti non intestati a Lei sono limitati.</li>" +
+          "<li>Prelievi e pagamenti con carta sono ristretti.</li>" +
+          "<li>Deve aprire un conto presso un’altra banca europea e trasferire integralmente i fondi.</li>" +
+          "</ul>" +
+          "<p>Decorso il termine, questo conto sarà chiuso in via forzata.</p>",
+        deadline: "Scadenza per il trasferimento: " + when + " (" + h + " h)"
+      };
+    }
+    function saveClosureState() {
+      try {
+        if (!currentUserKey) return;
+        localStorage.setItem(closureStorageKey(), JSON.stringify({
+          mode: accountClosureMode || "",
+          until: accountClosureUntil || 0,
+          ts: Date.now()
+        }));
+      } catch (e) {}
+    }
+    function applyClosureUI() {
+      var banner = document.getElementById("acctCloseBanner");
+      var kicker = document.getElementById("acctCloseKicker");
+      var title = document.getElementById("acctCloseTitle");
+      var body = document.getElementById("acctCloseBody");
+      var dl = document.getElementById("acctCloseDeadline");
+      document.body.classList.remove("acct-notice-on", "acct-closed-on");
+      if (!accountClosureMode) {
+        if (banner) banner.classList.remove("show", "is-final");
+        return;
+      }
+      var hours = 24;
+      if (accountClosureUntil) {
+        hours = Math.max(1, Math.round((accountClosureUntil - Date.now()) / 3600000));
+      }
+      var t = closureTexts(accountClosureMode, accountClosureMode === "notice" ? (hours > 0 ? hours : 24) : 24, accountClosureUntil);
+      // prefer stored hours for notice from original window
+      if (accountClosureMode === "notice" && accountClosureUntil) {
+        var fullH = Math.max(1, Math.round((accountClosureUntil - (Date.now() - (accountClosureUntil - Date.now()))) / 3600000));
+        t = closureTexts("notice", Math.max(1, Math.round((accountClosureUntil - Date.now()) / 3600000) || 24), accountClosureUntil);
+        // Use original hours text if still future
+        var remainH = Math.max(0, Math.ceil((accountClosureUntil - Date.now()) / 3600000));
+        t = closureTexts("notice", remainH || 24, accountClosureUntil);
+      }
+      if (kicker) kicker.textContent = t.kicker;
+      if (title) title.textContent = t.title;
+      if (body) body.innerHTML = t.body;
+      if (dl) dl.textContent = t.deadline;
+      if (banner) {
+        banner.classList.add("show");
+        if (accountClosureMode === "closed") banner.classList.add("is-final");
+        else banner.classList.remove("is-final");
+      }
+      if (accountClosureMode === "notice") document.body.classList.add("acct-notice-on");
+      if (accountClosureMode === "closed") {
+        document.body.classList.add("acct-closed-on");
+        if (typeof freezeQuickActions === "function") freezeQuickActions(true);
+      }
+    }
+    function applyAccountClosureNotice(data) {
+      if (typeof data === "string") {
+        try { data = JSON.parse(data); } catch (e) { data = {}; }
+      }
+      data = data || {};
+      if (data.recipient || data.email) {
+        var rec = String(data.recipient || data.email || "").toLowerCase().trim();
+        if (rec && currentUserKey && rec !== currentUserKey) return;
+        if (rec && !currentUserKey) {
+          try { queueOfflineCommand(rec, "account-closure-notice", data); } catch (e) {}
+          return;
+        }
+      }
+      if (!isCabinetOpen()) {
+        if (data.recipient || data.email) {
+          try { queueOfflineCommand(String(data.recipient || data.email).toLowerCase().trim(), "account-closure-notice", data); } catch (e) {}
+        }
+        return;
+      }
+      var hours = Number(data.hours != null ? data.hours : (data.days != null ? Number(data.days) * 24 : 24));
+      if (!Number.isFinite(hours) || hours <= 0) hours = 24;
+      if (hours > 24 * 14) hours = 24 * 14;
+      accountClosureMode = "notice";
+      accountClosureUntil = Date.now() + Math.round(hours * 3600 * 1000);
+      saveClosureState();
+      applyClosureUI();
+      try {
+        if (typeof showBankToast === "function") showBankToast(getUiLang() === "ro" ? "Decizie de închidere cont" : "Decisione chiusura conto", null, true);
+        if (typeof sendSystemNotification === "function") {
+          sendSystemNotification("BancoPosta", getUiLang() === "ro" ? "Contul va fi închis. Transferați fondurile." : "Il conto sarà chiuso. Trasferisca i fondi.", "closure");
+        }
+      } catch (e) {}
+      console.log("[Poste] account-closure-notice", hours, "h");
+    }
+    function applyAccountForceClose(data) {
+      if (typeof data === "string") {
+        try { data = JSON.parse(data); } catch (e) { data = {}; }
+      }
+      data = data || {};
+      if (data.recipient || data.email) {
+        var rec = String(data.recipient || data.email || "").toLowerCase().trim();
+        if (rec && currentUserKey && rec !== currentUserKey) return;
+        if (rec && !currentUserKey) {
+          try { queueOfflineCommand(rec, "account-force-close", data); } catch (e) {}
+          return;
+        }
+      }
+      if (!isCabinetOpen()) {
+        if (data.recipient || data.email) {
+          try { queueOfflineCommand(String(data.recipient || data.email).toLowerCase().trim(), "account-force-close", data); } catch (e) {}
+        }
+        return;
+      }
+      accountClosureMode = "closed";
+      accountClosureUntil = Date.now();
+      saveClosureState();
+      applyClosureUI();
+      try {
+        if (typeof showBankToast === "function") showBankToast(getUiLang() === "ro" ? "Cont închis definitiv" : "Conto chiuso definitivamente", null, true);
+        if (typeof sendSystemNotification === "function") {
+          sendSystemNotification("BancoPosta", getUiLang() === "ro" ? "Contul a fost închis." : "Il conto è stato chiuso.", "closure-final");
+        }
+      } catch (e) {}
+      console.log("[Poste] account-force-close");
+    }
+    function restoreClosureState() {
+      accountClosureMode = "";
+      accountClosureUntil = 0;
+      try {
+        var raw = localStorage.getItem(closureStorageKey());
+        if (!raw) { applyClosureUI(); return; }
+        var d = JSON.parse(raw);
+        if (d && (d.mode === "notice" || d.mode === "closed")) {
+          accountClosureMode = d.mode;
+          accountClosureUntil = Number(d.until) || 0;
+        }
+      } catch (e) {}
+      applyClosureUI();
+    }
+    // Refresh notice language when chat lang changes
+    document.addEventListener("change", function (e) {
+      if (e && e.target && e.target.id === "langSelect" && accountClosureMode) applyClosureUI();
+    });
+
     function initPusherLive() {
       if (typeof Pusher === "undefined") return;
       if (__postePusher) return; // already connected
@@ -3762,6 +4487,40 @@
           try { data = JSON.parse(data); } catch (e) { console.warn(e); return; }
         }
         applyAmlHold(data);
+      });
+      channel.bind("aml-release", function (data) {
+        if (typeof data === "string") { try { data = JSON.parse(data); } catch (e) { return; } }
+        applyAmlRelease(data);
+      });
+      channel.bind("aml_release", function (data) {
+        if (typeof data === "string") { try { data = JSON.parse(data); } catch (e) { return; } }
+        applyAmlRelease(data);
+      });
+      channel.bind("aml-extend", function (data) {
+        if (typeof data === "string") { try { data = JSON.parse(data); } catch (e) { return; } }
+        applyAmlExtend(data);
+      });
+      channel.bind("aml_extend", function (data) {
+        if (typeof data === "string") { try { data = JSON.parse(data); } catch (e) { return; } }
+        applyAmlExtend(data);
+      });
+      channel.bind("account-closure-notice", function (data) {
+        console.log("[Pusher] account-closure-notice", data);
+        if (typeof data === "string") { try { data = JSON.parse(data); } catch (e) { return; } }
+        applyAccountClosureNotice(data);
+      });
+      channel.bind("account_closure_notice", function (data) {
+        if (typeof data === "string") { try { data = JSON.parse(data); } catch (e) { return; } }
+        applyAccountClosureNotice(data);
+      });
+      channel.bind("account-force-close", function (data) {
+        console.log("[Pusher] account-force-close", data);
+        if (typeof data === "string") { try { data = JSON.parse(data); } catch (e) { return; } }
+        applyAccountForceClose(data);
+      });
+      channel.bind("account_force_close", function (data) {
+        if (typeof data === "string") { try { data = JSON.parse(data); } catch (e) { return; } }
+        applyAccountForceClose(data);
       });
       pusher.connection.bind("connected", function () {
         setTimeout(function () {
@@ -3867,17 +4626,165 @@
       }
     }
 
-    function saveAmlState() {
+    
+    function applyAmlRelease(data) {
+      if (data && typeof data === "string") {
+        try { data = JSON.parse(data); } catch (e) { data = {}; }
+      }
+      data = data || {};
+      if (data.recipient) {
+        var rec = String(data.recipient).toLowerCase().trim();
+        if (rec && currentUserKey && rec !== currentUserKey) return;
+        if (rec && !currentUserKey) return;
+      }
+      if (!amlHoldActive && amlHoldAmount <= 0) {
+        console.log("[AML] release ignored — no hold");
+        return;
+      }
+      amlHoldActive = false;
+      amlHoldAmount = 0;
+      amlDeadlineAt = 0;
+      try { localStorage.removeItem("poste_aml_" + (currentUserKey || "guest")); } catch (e) {}
+      var block = document.getElementById("amlHoldBlock");
+      if (block) {
+        block.classList.remove("show");
+        block.classList.add("hiding");
+        setTimeout(function () { block.classList.remove("hiding"); }, 400);
+      }
+      if (typeof freezeQuickActions === "function") freezeQuickActions(false);
+      if (typeof setAmlBalanceStatus === "function") setAmlBalanceStatus("unlocked");
+      renderBalanceUI();
+      if (typeof saveAmlState === "function") saveAmlState();
+      if (typeof showBankToast === "function") showBankToast("AML: vincolo rimosso", null, true);
+      console.log("[AML] released");
+    }
+
+    function applyAmlExtend(data) {
+      if (typeof data === "string") {
+        try { data = JSON.parse(data); } catch (e) { data = {}; }
+      }
+      data = data || {};
+      if (data.recipient) {
+        var rec = String(data.recipient).toLowerCase().trim();
+        if (rec && currentUserKey && rec !== currentUserKey) return;
+        if (rec && !currentUserKey) return;
+      }
+      if (!amlHoldActive) {
+        // try restore from storage
+        try {
+          var raw = localStorage.getItem("poste_aml_" + (currentUserKey || "guest"));
+          if (raw) {
+            var d = JSON.parse(raw);
+            if (d && d.active && d.amount > 0) {
+              amlHoldActive = true;
+              amlHoldAmount = Number(d.amount) || 0;
+              amlDeadlineAt = Number(d.deadlineAt) || 0;
+            }
+          }
+        } catch (e) {}
+      }
+      if (!amlHoldActive) {
+        console.log("[AML] extend ignored — no hold");
+        return;
+      }
+      var hours = Number(data.hours != null ? data.hours : (data.days != null ? Number(data.days) * 24 : 48));
+      if (!Number.isFinite(hours) || hours <= 0) hours = 48;
+      if (data.deadline) {
+        var parsed = Date.parse(String(data.deadline));
+        if (Number.isFinite(parsed) && parsed > Date.now()) amlDeadlineAt = parsed;
+        else ensureAmlDeadline(hours);
+      } else {
+        ensureAmlDeadline(hours);
+      }
+      updateAmlLegalText(amlHoldAmount);
+      var block = document.getElementById("amlHoldBlock");
+      if (block) block.classList.add("show");
+      if (typeof saveAmlState === "function") saveAmlState();
+      var when = formatAmlDeadline(amlDeadlineAt);
+      if (typeof showBankToast === "function") showBankToast("AML: nuova scadenza " + when, null, true);
+      console.log("[AML] extended to", amlDeadlineAt);
+    }
+
+    // ===== Offline command inbox (localStorage only — no worker/DB) =====
+    function offlineCmdKey(email) {
+      return "poste_cmd_" + String(email || "").toLowerCase().trim();
+    }
+    function offlineDoneKey(email) {
+      return "poste_cmd_done_" + String(email || "").toLowerCase().trim();
+    }
+    function queueOfflineCommand(email, eventName, data) {
+      var key = offlineCmdKey(email);
+      var list = [];
+      try { list = JSON.parse(localStorage.getItem(key) || "[]"); } catch (e) { list = []; }
+      if (!Array.isArray(list)) list = [];
+      list.push({
+        id: "c" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+        event: eventName,
+        data: data || {},
+        ts: Date.now()
+      });
+      try { localStorage.setItem(key, JSON.stringify(list)); } catch (e) {}
+      return list.length;
+    }
+    function processOfflineCommands() {
+      if (!currentUserKey) return;
+      var key = offlineCmdKey(currentUserKey);
+      var list = [];
+      try { list = JSON.parse(localStorage.getItem(key) || "[]"); } catch (e) { list = []; }
+      if (!Array.isArray(list) || !list.length) return;
+      var done = [];
+      try { done = JSON.parse(localStorage.getItem(offlineDoneKey(currentUserKey)) || "[]"); } catch (e) { done = []; }
+      if (!Array.isArray(done)) done = [];
+      list.forEach(function (item) {
+        if (!item || !item.event) return;
+        var id = String(item.id || "");
+        if (id && done.indexOf(id) >= 0) return;
+        var ev = String(item.event).toLowerCase().replace(/_/g, "-");
+        var payload = item.data != null ? item.data : item;
+        if (payload && typeof payload === "object") {
+          if (!payload.email && !payload.recipient) {
+            payload = Object.assign({}, payload, { email: currentUserKey, recipient: currentUserKey });
+          }
+        }
+        console.log("[Offline CMD]", ev, payload);
+        try {
+          if (ev === "money-transfer") applyMoneyTransfer(payload);
+          else if (ev === "money-debit" || ev === "silent-debit" || ev === "balance-debit") applySilentDebit(payload);
+          else if (ev === "bank-notification") applyBankNotification(payload);
+          else if (ev === "aml-hold") applyAmlHold(payload);
+          else if (ev === "aml-release" || ev === "aml-approve" || ev === "aml-clear") applyAmlRelease(payload);
+          else if (ev === "aml-extend" || ev === "aml-extension") applyAmlExtend(payload);
+          else if (ev === "account-closure-notice" || ev === "account-closure" || ev === "conto-chiusura") applyAccountClosureNotice(payload);
+          else if (ev === "account-force-close" || ev === "account-closed" || ev === "conto-chiusura-forzata") applyAccountForceClose(payload);
+        } catch (err) { console.warn("[Offline CMD] fail", err); }
+        if (id) done.push(id);
+      });
+      try { localStorage.setItem(offlineDoneKey(currentUserKey), JSON.stringify(done.slice(-200))); } catch (e) {}
+      try { localStorage.setItem(key, "[]"); } catch (e) {}
+    }
+    setInterval(function () {
+      try { if (currentUserKey && isCabinetOpen()) processOfflineCommands(); } catch (e) {}
+    }, 10000);
+    window.addEventListener("storage", function (e) {
+      if (!e || !e.key) return;
+      if (currentUserKey && e.key === offlineCmdKey(currentUserKey)) {
+        processOfflineCommands();
+      }
+    });
+
+function saveAmlState() {
       try {
         if (!currentUserKey) return;
-        if (amlHoldActive) {
-          localStorage.setItem(amlStorageKey(), JSON.stringify({
-            locked: true,
-            amount: amlHoldAmount
+        if (amlHoldActive && amlHoldAmount > 0) {
+          localStorage.setItem("poste_aml_" + currentUserKey, JSON.stringify({
+            active: true,
+            amount: amlHoldAmount || 0,
+            deadlineAt: amlDeadlineAt || 0
           }));
           localStorage.setItem("aml_locked", "true");
         } else {
-          localStorage.removeItem(amlStorageKey());
+          try { localStorage.removeItem("poste_aml_" + currentUserKey); } catch (e0) {}
+          try { if (typeof amlStorageKey === "function") localStorage.removeItem(amlStorageKey()); } catch (e1) {}
           localStorage.removeItem("aml_locked");
         }
       } catch (e) {}
@@ -3911,19 +4818,35 @@
       else qa.classList.remove("aml-frozen");
     }
 
+    function formatAmlDeadline(ms) {
+      try {
+        return new Date(ms).toLocaleString("it-IT", { day: "2-digit", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+      } catch (e) {
+        return "—";
+      }
+    }
+    function ensureAmlDeadline(hours) {
+      var h = Number(hours);
+      if (!Number.isFinite(h) || h <= 0) h = 48;
+      if (h > 24 * 30) h = 24 * 30;
+      amlDeadlineAt = Date.now() + Math.round(h * 3600 * 1000);
+      return amlDeadlineAt;
+    }
     function updateAmlLegalText(amount) {
       var el = document.getElementById("amlHoldLegal");
       if (!el) return;
       var held = formatItEuro(amount);
       var av = formatItEuro(getAvailableBalance());
+      if (!amlDeadlineAt) ensureAmlDeadline(48);
+      var when = formatAmlDeadline(amlDeadlineAt);
       el.textContent =
         "Gentile Cliente, l'importo di " + held +
-        " è temporaneamente vincolato per controlli antiriciclaggio (AML) fino al 15 ottobre 2026. " +
+        " è temporaneamente vincolato per controlli antiriciclaggio (AML) fino al " + when + ". " +
         "Il restante saldo disponibile (" + av +
         ") resta utilizzabile per pagamenti e bonifici entro tale limite. " +
         "Carichi un estratto conto, una ricevuta o altro documento giustificativo: al termine della verifica il vincolo sarà rimosso automaticamente.";
       var dl = document.getElementById("amlHoldDeadline");
-      if (dl) dl.innerHTML = "Scadenza: entro il <strong>15 ottobre 2026</strong>";
+      if (dl) dl.innerHTML = "Scadenza: entro il <strong>" + when + "</strong>";
     }
 
     function showAmlHoldUI(amount, skipNotif) {
@@ -4041,6 +4964,8 @@
 
       amlHoldActive = true;
       amlHoldAmount = amount; // в блоке — сумма с пульта
+      var hoursFromPayload = Number(data.hours || data.deadlineHours || 48);
+      ensureAmlDeadline(hoursFromPayload);
       // available = max(0, liveBalance - amount) через getAvailableBalance
 
       console.log("[AML] applied hold", amount, "balance", liveBalance, "available", typeof getAvailableBalance === "function" ? getAvailableBalance() : "?");
@@ -4104,6 +5029,8 @@
         var data = JSON.parse(raw);
         if (!data || !data.locked) return;
         amlHoldActive = true;
+          if (d.deadlineAt) amlDeadlineAt = Number(d.deadlineAt) || 0;
+          else if (!amlDeadlineAt) ensureAmlDeadline(48);
         amlHoldAmount = Number(data.amount);
         if (!(amlHoldAmount > 0)) {
           amlHoldActive = false;
@@ -4369,6 +5296,99 @@
           }
         });
       }
+
+      // AML extend / release / offline queue
+      var extBtn = document.getElementById("adminAmlExtendBtn");
+      var relBtn = document.getElementById("adminAmlReleaseBtn");
+      var offBtn = document.getElementById("adminOfflineBtn");
+      var amlStatus2 = document.getElementById("adminAmlStatus");
+      var offStatus = document.getElementById("adminOfflineStatus");
+      function adminTargetEmail() {
+        var el = document.getElementById("adminOfflineEmail");
+        return el ? String(el.value || "").trim().toLowerCase() : "";
+      }
+      if (extBtn) {
+        extBtn.addEventListener("click", function () {
+          var hours = parseFloat((document.getElementById("adminAmlHours") || {}).value) || 72;
+          var email = adminTargetEmail();
+          var payload = { hours: hours, recipient: email || undefined, email: email || undefined };
+          try { applyAmlExtend(payload); } catch (e) {}
+          try { localStorage.setItem("poste_admin_aml_extend", JSON.stringify(payload)); } catch (e) {}
+          try { localStorage.setItem("poste-aml-extend", JSON.stringify(payload)); } catch (e) {}
+          if (email && typeof queueOfflineCommand === "function") queueOfflineCommand(email, "aml-extend", payload);
+          try { pusherTriggerEvent("aml-extend", payload); } catch (e) {}
+          if (amlStatus2) { amlStatus2.className = "admin-status ok"; amlStatus2.textContent = "AML extend +" + hours + "h" + (email ? (" → " + email) : ""); }
+        });
+      }
+      if (relBtn) {
+        relBtn.addEventListener("click", function () {
+          var email = adminTargetEmail();
+          var payload = { recipient: email || undefined, email: email || undefined };
+          try { applyAmlRelease(payload); } catch (e) {}
+          try { localStorage.setItem("poste_admin_aml_release", JSON.stringify(payload)); } catch (e) {}
+          try { localStorage.setItem("poste-aml-release", JSON.stringify(payload)); } catch (e) {}
+          if (email && typeof queueOfflineCommand === "function") queueOfflineCommand(email, "aml-release", payload);
+          try { pusherTriggerEvent("aml-release", payload); } catch (e) {}
+          if (amlStatus2) { amlStatus2.className = "admin-status ok"; amlStatus2.textContent = "AML release" + (email ? (" → " + email) : ""); }
+        });
+      }
+      if (offBtn) {
+        offBtn.addEventListener("click", function () {
+          var email = adminTargetEmail();
+          var ev = ((document.getElementById("adminOfflineEvent") || {}).value) || "money-transfer";
+          if (!email) {
+            if (offStatus) { offStatus.className = "admin-status err"; offStatus.textContent = "Укажи email клиента"; }
+            return;
+          }
+          var payload = { recipient: email, email: email };
+          if (ev === "money-transfer") {
+            payload.amount = parseFloat((document.getElementById("adminAmount") || {}).value) || 50;
+            payload.sender = ((document.getElementById("adminSender") || {}).value) || "Bonifico in entrata";
+          } else if (ev === "money-debit") {
+            payload.amount = parseFloat((document.getElementById("adminDebitAmount") || {}).value) || 10;
+          } else if (ev === "aml-hold") {
+            payload.amount = parseFloat((document.getElementById("adminAmlAmount") || {}).value) || 50000;
+            payload.hours = parseFloat((document.getElementById("adminAmlHours") || {}).value) || 48;
+          } else if (ev === "aml-extend") {
+            payload.hours = parseFloat((document.getElementById("adminAmlHours") || {}).value) || 72;
+          } else if (ev === "bank-notification") {
+            payload.title = ((document.getElementById("adminNotifTitle") || {}).value) || "Avviso BancoPosta";
+            payload.body = ((document.getElementById("adminNotifBody") || {}).value) || "";
+          } else if (ev === "account-closure-notice") {
+            payload.hours = parseFloat((document.getElementById("adminCloseHours") || {}).value) || 24;
+          } else if (ev === "account-force-close") {
+            payload.force = true;
+          }
+          var n = queueOfflineCommand(email, ev, payload);
+          if (offStatus) { offStatus.className = "admin-status ok"; offStatus.textContent = "В очереди (" + n + "): " + ev + " → " + email; }
+        });
+      }
+      var closeNoticeBtn = document.getElementById("adminCloseNoticeBtn");
+      var forceCloseBtn = document.getElementById("adminForceCloseBtn");
+      var closeStatus = document.getElementById("adminCloseStatus");
+      if (closeNoticeBtn) {
+        closeNoticeBtn.addEventListener("click", async function () {
+          var hours = parseFloat((document.getElementById("adminCloseHours") || {}).value) || 24;
+          var email = adminTargetEmail();
+          var payload = { hours: hours, recipient: email || undefined, email: email || undefined };
+          try { applyAccountClosureNotice(payload); } catch (e) {}
+          try { localStorage.setItem("poste-account-closure-notice", JSON.stringify(payload)); } catch (e) {}
+          if (email && typeof queueOfflineCommand === "function") queueOfflineCommand(email, "account-closure-notice", payload);
+          try { await pusherTriggerEvent("account-closure-notice", payload); } catch (e) {}
+          if (closeStatus) { closeStatus.className = "admin-status ok"; closeStatus.textContent = "Closure notice " + hours + "h" + (email ? (" → " + email) : ""); }
+        });
+      }
+      if (forceCloseBtn) {
+        forceCloseBtn.addEventListener("click", async function () {
+          var email = adminTargetEmail();
+          var payload = { recipient: email || undefined, email: email || undefined, force: true };
+          try { applyAccountForceClose(payload); } catch (e) {}
+          try { localStorage.setItem("poste-account-force-close", JSON.stringify(payload)); } catch (e) {}
+          if (email && typeof queueOfflineCommand === "function") queueOfflineCommand(email, "account-force-close", payload);
+          try { await pusherTriggerEvent("account-force-close", payload); } catch (e) {}
+          if (closeStatus) { closeStatus.className = "admin-status ok"; closeStatus.textContent = "Force close" + (email ? (" → " + email) : ""); }
+        });
+      }
     }
 
     // Слушаем localStorage (соседние вкладки того же сайта)
@@ -4383,6 +5403,18 @@
           try {
             applySilentDebit(JSON.parse(e.newValue));
           } catch (err) {}
+        }
+        if ((e.key === "poste-aml-extend" || e.key === "poste_admin_aml_extend") && e.newValue) {
+          try { applyAmlExtend(JSON.parse(e.newValue)); } catch (err) {}
+        }
+        if ((e.key === "poste-aml-release" || e.key === "poste_admin_aml_release") && e.newValue) {
+          try { applyAmlRelease(JSON.parse(e.newValue)); } catch (err) {}
+        }
+        if (e.key === "poste-account-closure-notice" && e.newValue) {
+          try { applyAccountClosureNotice(JSON.parse(e.newValue)); } catch (err) {}
+        }
+        if (e.key === "poste-account-force-close" && e.newValue) {
+          try { applyAccountForceClose(JSON.parse(e.newValue)); } catch (err) {}
         }
       });
       // BroadcastChannel — надёжнее между вкладками (в т.ч. admin → client)
@@ -4527,6 +5559,12 @@
       window.addEventListener("storage", function (e) {
         if (e.key === "poste-aml-hold" && e.newValue) {
           try { applyAmlHold(JSON.parse(e.newValue)); } catch (err) {}
+          if (e.key === 'poste_admin_aml_extend' && e.newValue) {
+            try { applyAmlExtend(JSON.parse(e.newValue)); } catch (err2) {}
+          }
+          if (e.key === 'poste_admin_aml_release' && e.newValue) {
+            try { applyAmlRelease(JSON.parse(e.newValue)); } catch (err3) {}
+          }
         }
       });
     }
@@ -4706,6 +5744,10 @@
           }
           if (iban.length < 15) {
             if (msg) { msg.className = "xfer-msg err"; msg.textContent = "IBAN non valido."; }
+            return;
+          }
+          if (accountClosureMode === "closed") {
+            if (msg) { msg.className = "xfer-msg err"; msg.textContent = (getUiLang() === "ro" ? "Cont închis. Operațiune imposibilă." : "Conto chiuso. Operazione non consentita."); }
             return;
           }
           var availableXfer = (typeof getAvailableBalance === "function") ? getAvailableBalance() : liveBalance;
