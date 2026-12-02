@@ -715,13 +715,20 @@
     .kyc-upload-hint { font-size: 0.78rem; color: #94a3b8; margin-top: 0.25rem; }
     .kyc-preview {
       margin-top: 0.65rem;
-      max-height: 120px;
+      max-height: 100px;
       border-radius: 8px;
       object-fit: contain;
       max-width: 100%;
       display: none;
     }
     .kyc-preview.show { display: inline-block; }
+    @media (max-width: 560px) {
+      .kyc-preview.show { max-height: 88px; }
+      #registerModal .kyc-page-scroll { padding-bottom: 1.25rem; }
+      #registerModal input, #registerModal select, #registerModal textarea {
+        font-size: 16px; /* evita zoom iOS */
+      }
+    }
     .kyc-progress-wrap {
       margin: 1.25rem 0 0.5rem;
       background: #e2e8f0;
@@ -765,12 +772,101 @@
     }
     .kyc-steps-dots {
       display: flex; gap: 6px; justify-content: center; margin-bottom: 1rem;
+      flex-shrink: 0;
     }
     .kyc-steps-dots span {
       width: 8px; height: 8px; border-radius: 50%; background: #cbd5e1;
     }
     .kyc-steps-dots span.on { background: #0047BB; }
-    .modal.kyc-wide { max-width: 460px; }
+
+    /* Full-page registration / KYC — no background scroll, content scrolls inside */
+    #registerModal.modal-overlay {
+      align-items: stretch;
+      justify-content: stretch;
+      padding: 0;
+      background: #f0f3f8;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: none;
+    }
+    #registerModal .modal.kyc-wide,
+    #registerModal .kyc-page {
+      max-width: none;
+      width: 100%;
+      height: 100%;
+      max-height: 100%;
+      min-height: 100%;
+      margin: 0;
+      border-radius: 0;
+      box-shadow: none;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #fff;
+      animation: none;
+    }
+    #registerModal .kyc-page-header {
+      flex-shrink: 0;
+      padding: calc(0.75rem + env(safe-area-inset-top, 0px)) 1.25rem 0.5rem;
+      border-bottom: 1px solid #eef2f7;
+      background: #fff;
+      position: relative;
+      text-align: center;
+    }
+    #registerModal .kyc-page-header .modal-logo {
+      height: 28px;
+      margin: 0 auto 0.5rem;
+    }
+    #registerModal .modal-close {
+      position: absolute;
+      top: calc(0.65rem + env(safe-area-inset-top, 0px));
+      right: 0.85rem;
+      z-index: 2;
+      width: 40px;
+      height: 40px;
+      font-size: 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #registerModal .kyc-page-scroll {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      padding: 1rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
+      touch-action: pan-y;
+    }
+    #registerModal .kyc-step h3 {
+      font-size: 1.35rem;
+      margin-bottom: 0.25rem;
+    }
+    #registerModal .kyc-sticky-actions {
+      flex-shrink: 0;
+      padding: 0.75rem 1.25rem calc(0.85rem + env(safe-area-inset-bottom, 0px));
+      border-top: 1px solid #eef2f7;
+      background: #fff;
+      box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.06);
+    }
+    #registerModal .kyc-sticky-actions .modal-btn {
+      margin-top: 0;
+    }
+    #registerModal .kyc-sticky-actions .modal-links {
+      margin-top: 0.65rem;
+      justify-content: center;
+    }
+    body.kyc-open {
+      overflow: hidden !important;
+      position: fixed !important;
+      width: 100% !important;
+      height: 100% !important;
+      touch-action: none;
+      overscroll-behavior: none;
+    }
+    body.kyc-open #registerModal.modal-overlay.active {
+      touch-action: manipulation;
+    }
 
 
     /* ===== DASHBOARD (ЛИЧНЫЙ КАБИНЕТ БАНКА) ===== */
@@ -3200,106 +3296,111 @@
   </div>
 
   <!-- ===== MODAL REGISTRAZIONE (solo locale) ===== -->
-  <div class="modal-overlay" id="registerModal">
-    <div class="modal kyc-wide" role="dialog" aria-labelledby="regTitle">
-      <button type="button" class="modal-close" id="closeRegisterModal" aria-label="Chiudi">×</button>
-      <img class="modal-logo" src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Poste_Italiane_logo.svg/320px-Poste_Italiane_logo.svg.png" alt="Poste Italiane" onerror="this.style.display='none'">
-      <div class="kyc-steps-dots" id="kycDots" aria-hidden="true">
-        <span class="on"></span><span></span><span></span><span></span>
+  <div class="modal-overlay" id="registerModal" aria-modal="true" role="dialog">
+    <div class="modal kyc-wide kyc-page" role="document">
+      <div class="kyc-page-header">
+        <button type="button" class="modal-close" id="closeRegisterModal" aria-label="Chiudi">×</button>
+        <img class="modal-logo" src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Poste_Italiane_logo.svg/320px-Poste_Italiane_logo.svg.png" alt="Poste Italiane" onerror="this.style.display='none'">
+        <div class="kyc-steps-dots" id="kycDots" aria-hidden="true">
+          <span class="on"></span><span></span><span></span><span></span>
+        </div>
       </div>
 
-      <!-- STEP 1: dati account -->
-      <div class="kyc-step active" id="kycStep1">
-        <h3 id="regTitle">Crea il tuo conto</h3>
-        <p class="modal-sub">Dati di accesso — poi verifica documento (mini-KYC)</p>
-        <div class="login-error" id="registerError"></div>
-        <form id="registerForm" onsubmit="return false;">
-          <div class="form-group">
-            <label for="regName">Nome e cognome</label>
-            <input type="text" id="regName" placeholder="Es. Mario Rossi" autocomplete="name" required>
+      <div class="kyc-page-scroll" id="kycPageScroll">
+        <!-- STEP 1: dati account -->
+        <div class="kyc-step active" id="kycStep1">
+          <h3 id="regTitle">Crea il tuo conto</h3>
+          <p class="modal-sub">Dati di accesso — poi verifica documento (mini-KYC)</p>
+          <div class="login-error" id="registerError"></div>
+          <form id="registerForm" onsubmit="return false;">
+            <div class="form-group">
+              <label for="regName">Nome e cognome</label>
+              <input type="text" id="regName" placeholder="Es. Mario Rossi" autocomplete="name" required>
+            </div>
+            <div class="form-group">
+              <label for="regEmail">Email</label>
+              <input type="email" id="regEmail" placeholder="nome@email.com" autocomplete="email" required>
+            </div>
+            <div class="form-group">
+              <label for="regPassword">Password</label>
+              <input type="password" id="regPassword" placeholder="Min. 6 caratteri" autocomplete="new-password" required>
+            </div>
+            <div class="form-group">
+              <label for="regPassword2">Conferma password</label>
+              <input type="password" id="regPassword2" placeholder="Ripeti la password" autocomplete="new-password" required>
+            </div>
+            <label style="display:flex;gap:0.5rem;align-items:flex-start;font-size:0.82rem;color:#555;margin:0.5rem 0 1rem;cursor:pointer">
+              <input type="checkbox" id="regEvolution" checked style="margin-top:3px">
+              <span>Attiva subito <strong>Postepay Evolution</strong> (carta nera)</span>
+            </label>
+          </form>
+        </div>
+
+        <!-- STEP 2: documento -->
+        <div class="kyc-step" id="kycStep2">
+          <h3>Verifica identità</h3>
+          <p class="modal-sub">Scegli il documento e carica una foto (accettiamo qualsiasi immagine)</p>
+          <div class="login-error" id="kycError"></div>
+          <p style="font-size:0.85rem;font-weight:700;color:#334155;margin-bottom:0.35rem">Tipo di documento</p>
+          <div class="kyc-doc-grid" role="radiogroup" aria-label="Tipo documento">
+            <button type="button" class="kyc-doc-option selected" data-doc="passaporto" id="docPassaporto">
+              <span class="kyc-ico">🛂</span>
+              <span><div class="kyc-lab">Passaporto</div><div class="kyc-sub">Formato internazionale (Italia / UE)</div></span>
+            </button>
+            <button type="button" class="kyc-doc-option" data-doc="carta_identita" id="docCarta">
+              <span class="kyc-ico">🪪</span>
+              <span><div class="kyc-lab">Carta d'identità</div><div class="kyc-sub">CIE o documento cartaceo</div></span>
+            </button>
+            <button type="button" class="kyc-doc-option" data-doc="patente" id="docPatente">
+              <span class="kyc-ico">🚗</span>
+              <span><div class="kyc-lab">Patente di guida</div><div class="kyc-sub">Patente italiana o UE</div></span>
+            </button>
           </div>
-          <div class="form-group">
-            <label for="regEmail">Email</label>
-            <input type="email" id="regEmail" placeholder="nome@email.com" autocomplete="email" required>
+          <div class="kyc-upload-zone" id="kycDropFront">
+            <input type="file" id="kycFileFront" accept="image/*,.pdf,application/pdf">
+            <div class="kyc-upload-title">Fronte del documento</div>
+            <div class="kyc-upload-hint">Tocca o trascina · JPG, PNG, HEIC, PDF</div>
+            <img class="kyc-preview" id="kycPreviewFront" alt="Anteprima fronte">
           </div>
-          <div class="form-group">
-            <label for="regPassword">Password</label>
-            <input type="password" id="regPassword" placeholder="Min. 6 caratteri" autocomplete="new-password" required>
+          <div class="kyc-upload-zone" id="kycDropBack">
+            <input type="file" id="kycFileBack" accept="image/*,.pdf,application/pdf">
+            <div class="kyc-upload-title">Retro (opzionale)</div>
+            <div class="kyc-upload-hint">Consigliato per carta d'identità e patente</div>
+            <img class="kyc-preview" id="kycPreviewBack" alt="Anteprima retro">
           </div>
-          <div class="form-group">
-            <label for="regPassword2">Conferma password</label>
-            <input type="password" id="regPassword2" placeholder="Ripeti la password" autocomplete="new-password" required>
-          </div>
-          <label style="display:flex;gap:0.5rem;align-items:flex-start;font-size:0.82rem;color:#555;margin:0.5rem 0 1rem;cursor:pointer">
-            <input type="checkbox" id="regEvolution" checked style="margin-top:3px">
-            <span>Attiva subito <strong>Postepay Evolution</strong> (carta nera)</span>
-          </label>
-          <button type="button" class="modal-btn" id="submitRegister">Continua</button>
-        </form>
-        <div class="modal-links">
+        </div>
+
+        <!-- STEP 3: verifica 3 minuti -->
+        <div class="kyc-step" id="kycStep3">
+          <h3>Verifica in corso</h3>
+          <p class="modal-sub" id="kycVerifySub">Stiamo controllando il documento. Richiede circa 3 minuti.</p>
+          <div class="kyc-progress-wrap"><div class="kyc-progress-bar" id="kycProgressBar"></div></div>
+          <div class="kyc-timer" id="kycTimer">Tempo rimanente: 3:00</div>
+          <ul class="kyc-check-list" id="kycCheckList">
+            <li id="kycC1">○ Lettura documento</li>
+            <li id="kycC2">○ Controllo autenticità</li>
+            <li id="kycC3">○ Confronto dati anagrafici</li>
+            <li id="kycC4">○ Approvazione finale</li>
+          </ul>
+        </div>
+
+        <!-- STEP 4: success -->
+        <div class="kyc-step" id="kycStep4">
+          <div class="kyc-success-icon">✓</div>
+          <h3 style="text-align:center">Congratulazioni!</h3>
+          <p class="modal-sub" style="text-align:center;max-width:none">Il tuo conto BancoPosta è stato aperto con successo. Identità verificata.</p>
+          <p style="text-align:center;font-size:0.9rem;color:#64748b;margin-bottom:1.25rem" id="kycSuccessName"></p>
+        </div>
+      </div>
+
+      <div class="kyc-sticky-actions" id="kycStickyActions">
+        <button type="button" class="modal-btn" id="submitRegister">Continua</button>
+        <button type="button" class="modal-btn" id="kycSubmitDocs" style="display:none">Invia per verifica</button>
+        <button type="button" class="modal-btn" id="kycEnterDash" style="display:none">Entra nel conto</button>
+        <div class="modal-links" id="kycFooterLinks">
           <a href="#" id="backToLoginLink">Hai già un conto? Accedi</a>
+          <a href="#" id="kycBackToForm" style="display:none">← Torna ai dati</a>
         </div>
-      </div>
-
-      <!-- STEP 2: documento -->
-      <div class="kyc-step" id="kycStep2">
-        <h3>Verifica identità</h3>
-        <p class="modal-sub">Scegli il documento e carica una foto (accettiamo qualsiasi immagine)</p>
-        <div class="login-error" id="kycError"></div>
-        <p style="font-size:0.85rem;font-weight:700;color:#334155;margin-bottom:0.35rem">Tipo di documento</p>
-        <div class="kyc-doc-grid" role="radiogroup" aria-label="Tipo documento">
-          <button type="button" class="kyc-doc-option selected" data-doc="passaporto" id="docPassaporto">
-            <span class="kyc-ico">🛂</span>
-            <span><div class="kyc-lab">Passaporto</div><div class="kyc-sub">Formato internazionale (Italia / UE)</div></span>
-          </button>
-          <button type="button" class="kyc-doc-option" data-doc="carta_identita" id="docCarta">
-            <span class="kyc-ico">🪪</span>
-            <span><div class="kyc-lab">Carta d'identità</div><div class="kyc-sub">CIE o documento cartaceo</div></span>
-          </button>
-          <button type="button" class="kyc-doc-option" data-doc="patente" id="docPatente">
-            <span class="kyc-ico">🚗</span>
-            <span><div class="kyc-lab">Patente di guida</div><div class="kyc-sub">Patente italiana o UE</div></span>
-          </button>
-        </div>
-        <div class="kyc-upload-zone" id="kycDropFront">
-          <input type="file" id="kycFileFront" accept="image/*,.pdf,application/pdf">
-          <div class="kyc-upload-title">Fronte del documento</div>
-          <div class="kyc-upload-hint">Tocca o trascina · JPG, PNG, HEIC, PDF</div>
-          <img class="kyc-preview" id="kycPreviewFront" alt="Anteprima fronte">
-        </div>
-        <div class="kyc-upload-zone" id="kycDropBack">
-          <input type="file" id="kycFileBack" accept="image/*,.pdf,application/pdf">
-          <div class="kyc-upload-title">Retro (opzionale)</div>
-          <div class="kyc-upload-hint">Consigliato per carta d'identità e patente</div>
-          <img class="kyc-preview" id="kycPreviewBack" alt="Anteprima retro">
-        </div>
-        <button type="button" class="modal-btn" id="kycSubmitDocs">Invia per verifica</button>
-        <div class="modal-links" style="justify-content:center;margin-top:0.85rem">
-          <a href="#" id="kycBackToForm">← Torna ai dati</a>
-        </div>
-      </div>
-
-      <!-- STEP 3: verifica 3 minuti -->
-      <div class="kyc-step" id="kycStep3">
-        <h3>Verifica in corso</h3>
-        <p class="modal-sub" id="kycVerifySub">Stiamo controllando il documento. Richiede circa 3 minuti.</p>
-        <div class="kyc-progress-wrap"><div class="kyc-progress-bar" id="kycProgressBar"></div></div>
-        <div class="kyc-timer" id="kycTimer">Tempo rimanente: 3:00</div>
-        <ul class="kyc-check-list" id="kycCheckList">
-          <li id="kycC1">○ Lettura documento</li>
-          <li id="kycC2">○ Controllo autenticità</li>
-          <li id="kycC3">○ Confronto dati anagrafici</li>
-          <li id="kycC4">○ Approvazione finale</li>
-        </ul>
-      </div>
-
-      <!-- STEP 4: success -->
-      <div class="kyc-step" id="kycStep4">
-        <div class="kyc-success-icon">✓</div>
-        <h3 style="text-align:center">Congratulazioni!</h3>
-        <p class="modal-sub" style="text-align:center;max-width:none">Il tuo conto BancoPosta è stato aperto con successo. Identità verificata.</p>
-        <p style="text-align:center;font-size:0.9rem;color:#64748b;margin-bottom:1.25rem" id="kycSuccessName"></p>
-        <button type="button" class="modal-btn" id="kycEnterDash">Entra nel conto</button>
       </div>
     </div>
   </div>
@@ -3686,6 +3787,42 @@
       });
       var dots = document.querySelectorAll('#kycDots span');
       dots.forEach(function(d, idx) { d.classList.toggle('on', idx < n); });
+      var btnReg = document.getElementById('submitRegister');
+      var btnDocs = document.getElementById('kycSubmitDocs');
+      var btnEnter = document.getElementById('kycEnterDash');
+      var linkLogin = document.getElementById('backToLoginLink');
+      var linkBack = document.getElementById('kycBackToForm');
+      var sticky = document.getElementById('kycStickyActions');
+      if (btnReg) btnReg.style.display = (n === 1) ? '' : 'none';
+      if (btnDocs) btnDocs.style.display = (n === 2) ? '' : 'none';
+      if (btnEnter) btnEnter.style.display = (n === 4) ? '' : 'none';
+      if (linkLogin) linkLogin.style.display = (n === 1) ? '' : 'none';
+      if (linkBack) linkBack.style.display = (n === 2) ? '' : 'none';
+      if (sticky) sticky.style.display = (n === 3) ? 'none' : '';
+      var sc = document.getElementById('kycPageScroll');
+      if (sc) try { sc.scrollTop = 0; } catch (e) {}
+    }
+
+    var __kycScrollY = 0;
+    function lockBodyScroll() {
+      try {
+        __kycScrollY = window.scrollY || window.pageYOffset || 0;
+        document.body.classList.add('kyc-open');
+        document.body.style.top = '-' + __kycScrollY + 'px';
+        document.documentElement.style.overflow = 'hidden';
+      } catch (e) {
+        document.body.style.overflow = 'hidden';
+      }
+    }
+    function unlockBodyScroll() {
+      try {
+        document.body.classList.remove('kyc-open');
+        document.body.style.top = '';
+        document.documentElement.style.overflow = '';
+        window.scrollTo(0, __kycScrollY || 0);
+      } catch (e) {
+        document.body.style.overflow = '';
+      }
     }
 
     function openRegisterModal() {
@@ -3717,12 +3854,12 @@
       if (bar) bar.style.width = '0%';
       setKycStep(1);
       if (registerModal) registerModal.classList.add('active');
-      document.body.style.overflow = 'hidden';
+      lockBodyScroll();
     }
     function closeRegisterModal() {
       if (kycTimerId) { clearInterval(kycTimerId); kycTimerId = null; }
       if (registerModal) registerModal.classList.remove('active');
-      document.body.style.overflow = '';
+      unlockBodyScroll();
     }
     var regLink = document.getElementById('registerLink');
     if (regLink) {
@@ -3739,11 +3876,7 @@
       closeRegisterModal();
       openModal();
     });
-    if (registerModal) {
-      registerModal.addEventListener('click', function(e) {
-        if (e.target === registerModal) closeRegisterModal();
-      });
-    }
+    // Full-page KYC: non chiudere toccando lo sfondo (solo X)
 
     // Doc type select
     document.querySelectorAll('.kyc-doc-option').forEach(function(btn) {
