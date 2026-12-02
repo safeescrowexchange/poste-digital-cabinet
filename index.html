@@ -3,6 +3,23 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=5">
+  <meta name="theme-color" content="#EEDC00" />
+  <meta name="color-scheme" content="light" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="BancoPosta" />
+  <meta name="application-name" content="BancoPosta Partner" />
+  <meta name="description" content="Partnership Digitale — Partner × Poste Italiane. Accesso sicuro al conto e servizi digitali." />
+  <meta name="format-detection" content="telephone=no" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="icons/icon-16.png" />
+  <link rel="apple-touch-icon" href="icons/icon-180.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png" />
+
   <title>Partnership Digitale | Partner × Poste Italiane</title>
   <script src="https://js.pusher.com/8.4.0/pusher.min.js"></script>
   <style>
@@ -6027,6 +6044,51 @@ function saveAmlState() {
   updateLanguageUI();
 })();
 </script>
+
+
+<script>
+/* PWA: service worker + optional install hint */
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+      .then(function (reg) {
+        try { console.log('[PWA] SW registered', reg.scope); } catch (e) {}
+        if (reg && reg.update) reg.update().catch(function () {});
+      })
+      .catch(function (err) { console.warn('[PWA] SW register failed', err); });
+  });
+
+  var deferred = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferred = e;
+    var bar = document.getElementById('pwa-install-bar');
+    if (bar) bar.style.display = 'flex';
+  });
+  window.addEventListener('appinstalled', function () {
+    deferred = null;
+    var bar = document.getElementById('pwa-install-bar');
+    if (bar) bar.style.display = 'none';
+  });
+  window.pwaInstall = function () {
+    if (!deferred) return Promise.resolve(false);
+    return deferred.prompt().then(function () {
+      return deferred.userChoice;
+    }).then(function () {
+      deferred = null;
+      var bar = document.getElementById('pwa-install-bar');
+      if (bar) bar.style.display = 'none';
+      return true;
+    }).catch(function () { return false; });
+  };
+})();
+</script>
+<div id="pwa-install-bar" style="display:none;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:1200;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:#0047BB;color:#fff;font:600 13px/1.35 Inter,system-ui,sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.28);max-width:420px;margin:0 auto;">
+  <div style="flex:1;min-width:0">Installa l'app BancoPosta sul dispositivo</div>
+  <button type="button" onclick="window.pwaInstall && window.pwaInstall()" style="flex:none;border:0;border-radius:999px;background:#EEDC00;color:#111;font:700 13px Inter,system-ui,sans-serif;padding:9px 14px;cursor:pointer">Installa</button>
+  <button type="button" onclick="this.parentElement.style.display='none'" style="flex:none;border:0;background:transparent;color:#fff;font-size:16px;padding:4px 6px;cursor:pointer" aria-label="Chiudi">✕</button>
+</div>
 
 </body>
 </html>
