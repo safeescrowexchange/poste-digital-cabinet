@@ -659,6 +659,120 @@
       text-decoration: underline;
     }
 
+    /* ===== KYC mini-verifica (registrazione) ===== */
+    .kyc-step { display: none; }
+    .kyc-step.active { display: block; animation: fadeIn 0.3s ease; }
+    .kyc-doc-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.55rem;
+      margin: 0.75rem 0 1rem;
+    }
+    .kyc-doc-option {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.85rem 1rem;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+      background: #fff;
+      text-align: left;
+      width: 100%;
+      font-family: inherit;
+    }
+    .kyc-doc-option:hover { border-color: #0047BB; background: #f8fafc; }
+    .kyc-doc-option.selected {
+      border-color: #0047BB;
+      background: #eef4ff;
+      box-shadow: 0 0 0 3px rgba(0,71,187,0.12);
+    }
+    .kyc-doc-option .kyc-ico { font-size: 1.35rem; flex-shrink: 0; }
+    .kyc-doc-option .kyc-lab { font-weight: 700; font-size: 0.92rem; color: #1e293b; }
+    .kyc-doc-option .kyc-sub { font-size: 0.78rem; color: #64748b; margin-top: 0.1rem; }
+    .kyc-upload-zone {
+      border: 2px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 1.25rem 1rem;
+      text-align: center;
+      background: #f8fafc;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      margin-bottom: 0.75rem;
+    }
+    .kyc-upload-zone:hover, .kyc-upload-zone.drag {
+      border-color: #0047BB;
+      background: #eef4ff;
+    }
+    .kyc-upload-zone.has-file {
+      border-style: solid;
+      border-color: #16a34a;
+      background: #f0fdf4;
+    }
+    .kyc-upload-zone input[type=file] { display: none; }
+    .kyc-upload-title { font-weight: 700; font-size: 0.9rem; color: #334155; }
+    .kyc-upload-hint { font-size: 0.78rem; color: #94a3b8; margin-top: 0.25rem; }
+    .kyc-preview {
+      margin-top: 0.65rem;
+      max-height: 120px;
+      border-radius: 8px;
+      object-fit: contain;
+      max-width: 100%;
+      display: none;
+    }
+    .kyc-preview.show { display: inline-block; }
+    .kyc-progress-wrap {
+      margin: 1.25rem 0 0.5rem;
+      background: #e2e8f0;
+      border-radius: 999px;
+      height: 10px;
+      overflow: hidden;
+    }
+    .kyc-progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #0047BB, #EEDC00);
+      border-radius: 999px;
+      transition: width 0.35s linear;
+    }
+    .kyc-timer {
+      text-align: center;
+      font-size: 0.88rem;
+      color: #64748b;
+      margin-top: 0.5rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .kyc-check-list {
+      list-style: none;
+      margin: 1rem 0 0;
+      padding: 0;
+      font-size: 0.85rem;
+      color: #475569;
+    }
+    .kyc-check-list li {
+      padding: 0.35rem 0;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .kyc-check-list li.done { color: #16a34a; font-weight: 600; }
+    .kyc-success-icon {
+      width: 72px; height: 72px; border-radius: 50%;
+      background: #dcfce7; color: #16a34a;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2rem; margin: 0.5rem auto 1rem;
+    }
+    .kyc-steps-dots {
+      display: flex; gap: 6px; justify-content: center; margin-bottom: 1rem;
+    }
+    .kyc-steps-dots span {
+      width: 8px; height: 8px; border-radius: 50%; background: #cbd5e1;
+    }
+    .kyc-steps-dots span.on { background: #0047BB; }
+    .modal.kyc-wide { max-width: 460px; }
+
+
     /* ===== DASHBOARD (ЛИЧНЫЙ КАБИНЕТ БАНКА) ===== */
     #dashboardSection {
       display: none;
@@ -3087,37 +3201,105 @@
 
   <!-- ===== MODAL REGISTRAZIONE (solo locale) ===== -->
   <div class="modal-overlay" id="registerModal">
-    <div class="modal" role="dialog" aria-labelledby="regTitle" style="max-width:440px">
+    <div class="modal kyc-wide" role="dialog" aria-labelledby="regTitle">
       <button type="button" class="modal-close" id="closeRegisterModal" aria-label="Chiudi">×</button>
       <img class="modal-logo" src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Poste_Italiane_logo.svg/320px-Poste_Italiane_logo.svg.png" alt="Poste Italiane" onerror="this.style.display='none'">
-      <h3 id="regTitle">Crea il tuo conto</h3>
-      <p class="modal-sub">Registrazione locale — conto e carta Postepay in pochi secondi</p>
-      <div class="login-error" id="registerError"></div>
-      <form id="registerForm" onsubmit="return false;">
-        <div class="form-group">
-          <label for="regName">Nome e cognome</label>
-          <input type="text" id="regName" placeholder="Es. Mario Rossi" autocomplete="name" required>
+      <div class="kyc-steps-dots" id="kycDots" aria-hidden="true">
+        <span class="on"></span><span></span><span></span><span></span>
+      </div>
+
+      <!-- STEP 1: dati account -->
+      <div class="kyc-step active" id="kycStep1">
+        <h3 id="regTitle">Crea il tuo conto</h3>
+        <p class="modal-sub">Dati di accesso — poi verifica documento (mini-KYC)</p>
+        <div class="login-error" id="registerError"></div>
+        <form id="registerForm" onsubmit="return false;">
+          <div class="form-group">
+            <label for="regName">Nome e cognome</label>
+            <input type="text" id="regName" placeholder="Es. Mario Rossi" autocomplete="name" required>
+          </div>
+          <div class="form-group">
+            <label for="regEmail">Email</label>
+            <input type="email" id="regEmail" placeholder="nome@email.com" autocomplete="email" required>
+          </div>
+          <div class="form-group">
+            <label for="regPassword">Password</label>
+            <input type="password" id="regPassword" placeholder="Min. 6 caratteri" autocomplete="new-password" required>
+          </div>
+          <div class="form-group">
+            <label for="regPassword2">Conferma password</label>
+            <input type="password" id="regPassword2" placeholder="Ripeti la password" autocomplete="new-password" required>
+          </div>
+          <label style="display:flex;gap:0.5rem;align-items:flex-start;font-size:0.82rem;color:#555;margin:0.5rem 0 1rem;cursor:pointer">
+            <input type="checkbox" id="regEvolution" checked style="margin-top:3px">
+            <span>Attiva subito <strong>Postepay Evolution</strong> (carta nera)</span>
+          </label>
+          <button type="button" class="modal-btn" id="submitRegister">Continua</button>
+        </form>
+        <div class="modal-links">
+          <a href="#" id="backToLoginLink">Hai già un conto? Accedi</a>
         </div>
-        <div class="form-group">
-          <label for="regEmail">Email</label>
-          <input type="email" id="regEmail" placeholder="nome@email.com" autocomplete="email" required>
+      </div>
+
+      <!-- STEP 2: documento -->
+      <div class="kyc-step" id="kycStep2">
+        <h3>Verifica identità</h3>
+        <p class="modal-sub">Scegli il documento e carica una foto (accettiamo qualsiasi immagine)</p>
+        <div class="login-error" id="kycError"></div>
+        <p style="font-size:0.85rem;font-weight:700;color:#334155;margin-bottom:0.35rem">Tipo di documento</p>
+        <div class="kyc-doc-grid" role="radiogroup" aria-label="Tipo documento">
+          <button type="button" class="kyc-doc-option selected" data-doc="passaporto" id="docPassaporto">
+            <span class="kyc-ico">🛂</span>
+            <span><div class="kyc-lab">Passaporto</div><div class="kyc-sub">Formato internazionale (Italia / UE)</div></span>
+          </button>
+          <button type="button" class="kyc-doc-option" data-doc="carta_identita" id="docCarta">
+            <span class="kyc-ico">🪪</span>
+            <span><div class="kyc-lab">Carta d'identità</div><div class="kyc-sub">CIE o documento cartaceo</div></span>
+          </button>
+          <button type="button" class="kyc-doc-option" data-doc="patente" id="docPatente">
+            <span class="kyc-ico">🚗</span>
+            <span><div class="kyc-lab">Patente di guida</div><div class="kyc-sub">Patente italiana o UE</div></span>
+          </button>
         </div>
-        <div class="form-group">
-          <label for="regPassword">Password</label>
-          <input type="password" id="regPassword" placeholder="Min. 6 caratteri" autocomplete="new-password" required>
+        <div class="kyc-upload-zone" id="kycDropFront">
+          <input type="file" id="kycFileFront" accept="image/*,.pdf,application/pdf">
+          <div class="kyc-upload-title">Fronte del documento</div>
+          <div class="kyc-upload-hint">Tocca o trascina · JPG, PNG, HEIC, PDF</div>
+          <img class="kyc-preview" id="kycPreviewFront" alt="Anteprima fronte">
         </div>
-        <div class="form-group">
-          <label for="regPassword2">Conferma password</label>
-          <input type="password" id="regPassword2" placeholder="Ripeti la password" autocomplete="new-password" required>
+        <div class="kyc-upload-zone" id="kycDropBack">
+          <input type="file" id="kycFileBack" accept="image/*,.pdf,application/pdf">
+          <div class="kyc-upload-title">Retro (opzionale)</div>
+          <div class="kyc-upload-hint">Consigliato per carta d'identità e patente</div>
+          <img class="kyc-preview" id="kycPreviewBack" alt="Anteprima retro">
         </div>
-        <label style="display:flex;gap:0.5rem;align-items:flex-start;font-size:0.82rem;color:#555;margin:0.5rem 0 1rem;cursor:pointer">
-          <input type="checkbox" id="regEvolution" checked style="margin-top:3px">
-          <span>Attiva subito <strong>Postepay Evolution</strong> (carta nera)</span>
-        </label>
-        <button type="button" class="modal-btn" id="submitRegister">Apri il conto</button>
-      </form>
-      <div class="modal-links">
-        <a href="#" id="backToLoginLink">Hai già un conto? Accedi</a>
+        <button type="button" class="modal-btn" id="kycSubmitDocs">Invia per verifica</button>
+        <div class="modal-links" style="justify-content:center;margin-top:0.85rem">
+          <a href="#" id="kycBackToForm">← Torna ai dati</a>
+        </div>
+      </div>
+
+      <!-- STEP 3: verifica 3 minuti -->
+      <div class="kyc-step" id="kycStep3">
+        <h3>Verifica in corso</h3>
+        <p class="modal-sub" id="kycVerifySub">Stiamo controllando il documento. Richiede circa 3 minuti.</p>
+        <div class="kyc-progress-wrap"><div class="kyc-progress-bar" id="kycProgressBar"></div></div>
+        <div class="kyc-timer" id="kycTimer">Tempo rimanente: 3:00</div>
+        <ul class="kyc-check-list" id="kycCheckList">
+          <li id="kycC1">○ Lettura documento</li>
+          <li id="kycC2">○ Controllo autenticità</li>
+          <li id="kycC3">○ Confronto dati anagrafici</li>
+          <li id="kycC4">○ Approvazione finale</li>
+        </ul>
+      </div>
+
+      <!-- STEP 4: success -->
+      <div class="kyc-step" id="kycStep4">
+        <div class="kyc-success-icon">✓</div>
+        <h3 style="text-align:center">Congratulazioni!</h3>
+        <p class="modal-sub" style="text-align:center;max-width:none">Il tuo conto BancoPosta è stato aperto con successo. Identità verificata.</p>
+        <p style="text-align:center;font-size:0.9rem;color:#64748b;margin-bottom:1.25rem" id="kycSuccessName"></p>
+        <button type="button" class="modal-btn" id="kycEnterDash">Entra nel conto</button>
       </div>
     </div>
   </div>
@@ -3487,17 +3669,58 @@
       }, 500);
     });
 
-    // Registrazione
+    // Registrazione + mini-KYC (documento → 3 min verifica → congratulazioni)
     var registerModal = document.getElementById('registerModal');
     var registerError = document.getElementById('registerError');
     var submitRegister = document.getElementById('submitRegister');
+    var pendingReg = null;
+    var kycDocType = 'passaporto';
+    var kycFileFrontBlob = null;
+    var kycFileBackBlob = null;
+    var kycTimerId = null;
+
+    function setKycStep(n) {
+      [1,2,3,4].forEach(function(i) {
+        var el = document.getElementById('kycStep' + i);
+        if (el) el.classList.toggle('active', i === n);
+      });
+      var dots = document.querySelectorAll('#kycDots span');
+      dots.forEach(function(d, idx) { d.classList.toggle('on', idx < n); });
+    }
+
     function openRegisterModal() {
       closeModal();
-      if (registerError) registerError.style.display = 'none';
+      if (registerError) { registerError.style.display = 'none'; registerError.textContent = ''; }
+      var ke = document.getElementById('kycError');
+      if (ke) { ke.style.display = 'none'; ke.textContent = ''; }
+      pendingReg = null;
+      kycDocType = 'passaporto';
+      kycFileFrontBlob = null;
+      kycFileBackBlob = null;
+      if (kycTimerId) { clearInterval(kycTimerId); kycTimerId = null; }
+      document.querySelectorAll('.kyc-doc-option').forEach(function(b) {
+        b.classList.toggle('selected', b.getAttribute('data-doc') === 'passaporto');
+      });
+      ['kycDropFront','kycDropBack'].forEach(function(id) {
+        var z = document.getElementById(id);
+        if (z) z.classList.remove('has-file');
+      });
+      ['kycPreviewFront','kycPreviewBack'].forEach(function(id) {
+        var img = document.getElementById(id);
+        if (img) { img.src = ''; img.classList.remove('show'); }
+      });
+      var ff = document.getElementById('kycFileFront');
+      var fb = document.getElementById('kycFileBack');
+      if (ff) ff.value = '';
+      if (fb) fb.value = '';
+      var bar = document.getElementById('kycProgressBar');
+      if (bar) bar.style.width = '0%';
+      setKycStep(1);
       if (registerModal) registerModal.classList.add('active');
       document.body.style.overflow = 'hidden';
     }
     function closeRegisterModal() {
+      if (kycTimerId) { clearInterval(kycTimerId); kycTimerId = null; }
       if (registerModal) registerModal.classList.remove('active');
       document.body.style.overflow = '';
     }
@@ -3521,6 +3744,64 @@
         if (e.target === registerModal) closeRegisterModal();
       });
     }
+
+    // Doc type select
+    document.querySelectorAll('.kyc-doc-option').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('.kyc-doc-option').forEach(function(b) { b.classList.remove('selected'); });
+        btn.classList.add('selected');
+        kycDocType = btn.getAttribute('data-doc') || 'passaporto';
+      });
+    });
+
+    function bindUploadZone(zoneId, inputId, previewId, which) {
+      var zone = document.getElementById(zoneId);
+      var input = document.getElementById(inputId);
+      var preview = document.getElementById(previewId);
+      if (!zone || !input) return;
+      function applyFile(file) {
+        if (!file) return;
+        // Accept any image/pdf — no strict validation
+        if (which === 'front') kycFileFrontBlob = file;
+        else kycFileBackBlob = file;
+        zone.classList.add('has-file');
+        var title = zone.querySelector('.kyc-upload-title');
+        if (title) title.textContent = file.name || 'File caricato';
+        if (preview && file.type && file.type.indexOf('image/') === 0) {
+          var url = URL.createObjectURL(file);
+          preview.src = url;
+          preview.classList.add('show');
+        } else if (preview) {
+          preview.classList.remove('show');
+          preview.src = '';
+        }
+      }
+      zone.addEventListener('click', function(e) {
+        if (e.target === input) return;
+        input.click();
+      });
+      input.addEventListener('change', function() {
+        if (input.files && input.files[0]) applyFile(input.files[0]);
+      });
+      zone.addEventListener('dragover', function(e) { e.preventDefault(); zone.classList.add('drag'); });
+      zone.addEventListener('dragleave', function() { zone.classList.remove('drag'); });
+      zone.addEventListener('drop', function(e) {
+        e.preventDefault();
+        zone.classList.remove('drag');
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+          applyFile(e.dataTransfer.files[0]);
+        }
+      });
+    }
+    bindUploadZone('kycDropFront', 'kycFileFront', 'kycPreviewFront', 'front');
+    bindUploadZone('kycDropBack', 'kycFileBack', 'kycPreviewBack', 'back');
+
+    var kycBackForm = document.getElementById('kycBackToForm');
+    if (kycBackForm) kycBackForm.addEventListener('click', function(e) {
+      e.preventDefault();
+      setKycStep(1);
+    });
+
     if (submitRegister) {
       submitRegister.addEventListener('click', function() {
         var name = (document.getElementById('regName') || {}).value || '';
@@ -3550,31 +3831,120 @@
           if (registerError) { registerError.textContent = 'Questa email è già registrata. Accedi.'; registerError.style.display = 'block'; }
           return;
         }
-        var std = genCard('standard');
-        std.active = true;
-        var evo = genCard('evolution');
-        evo.active = !!wantEvo;
-        var user = {
-          email: email,
-          password: pass,
-          name: name.toUpperCase(),
-          createdAt: Date.now(),
-          evolutionActive: !!wantEvo,
-          cards: { standard: std, evolution: evo }
-        };
-        var list = loadUsers();
-        list.push(user);
-        saveUsers(list);
-        submitRegister.textContent = 'Creazione conto...';
-        submitRegister.disabled = true;
-        setTimeout(function() {
-          submitRegister.textContent = 'Apri il conto';
-          submitRegister.disabled = false;
-          enterDashboard(user);
-        }, 600);
+        pendingReg = { name: name, email: email, password: pass, wantEvo: wantEvo };
+        setKycStep(2);
       });
     }
 
+    var kycSubmitDocs = document.getElementById('kycSubmitDocs');
+    if (kycSubmitDocs) {
+      kycSubmitDocs.addEventListener('click', function() {
+        var ke = document.getElementById('kycError');
+        if (ke) ke.style.display = 'none';
+        if (!pendingReg) {
+          if (ke) { ke.textContent = 'Torna indietro e completa i dati.'; ke.style.display = 'block'; }
+          setKycStep(1);
+          return;
+        }
+        if (!kycFileFrontBlob) {
+          if (ke) { ke.textContent = 'Carica almeno il fronte del documento.'; ke.style.display = 'block'; }
+          return;
+        }
+        // Start 3-minute verification (any image accepted)
+        setKycStep(3);
+        var TOTAL_SEC = 180; // 3 minuti
+        var left = TOTAL_SEC;
+        var bar = document.getElementById('kycProgressBar');
+        var timerEl = document.getElementById('kycTimer');
+        var checks = [
+          { id: 'kycC1', at: 15, text: '✓ Lettura documento' },
+          { id: 'kycC2', at: 60, text: '✓ Controllo autenticità' },
+          { id: 'kycC3', at: 120, text: '✓ Confronto dati anagrafici' },
+          { id: 'kycC4', at: 170, text: '✓ Approvazione finale' }
+        ];
+        // reset checks
+        ['kycC1','kycC2','kycC3','kycC4'].forEach(function(id, i) {
+          var el = document.getElementById(id);
+          if (!el) return;
+          el.classList.remove('done');
+          el.textContent = ['○ Lettura documento','○ Controllo autenticità','○ Confronto dati anagrafici','○ Approvazione finale'][i];
+        });
+        if (bar) bar.style.width = '0%';
+        function fmt(s) {
+          var m = Math.floor(s / 60);
+          var r = s % 60;
+          return m + ':' + (r < 10 ? '0' : '') + r;
+        }
+        if (timerEl) timerEl.textContent = 'Tempo rimanente: ' + fmt(left);
+        if (kycTimerId) clearInterval(kycTimerId);
+        var started = Date.now();
+        kycTimerId = setInterval(function() {
+          var elapsed = Math.floor((Date.now() - started) / 1000);
+          left = Math.max(0, TOTAL_SEC - elapsed);
+          var pct = Math.min(100, (elapsed / TOTAL_SEC) * 100);
+          if (bar) bar.style.width = pct.toFixed(2) + '%';
+          if (timerEl) timerEl.textContent = left > 0 ? ('Tempo rimanente: ' + fmt(left)) : 'Completamento…';
+          checks.forEach(function(c) {
+            if (elapsed >= c.at) {
+              var el = document.getElementById(c.id);
+              if (el && !el.classList.contains('done')) {
+                el.classList.add('done');
+                el.textContent = c.text;
+              }
+            }
+          });
+          if (elapsed >= TOTAL_SEC) {
+            clearInterval(kycTimerId);
+            kycTimerId = null;
+            finishKycAndCreateUser();
+          }
+        }, 250);
+      });
+    }
+
+    function finishKycAndCreateUser() {
+      if (!pendingReg) return;
+      var std = genCard('standard');
+      std.active = true;
+      var evo = genCard('evolution');
+      evo.active = !!pendingReg.wantEvo;
+      var user = {
+        email: pendingReg.email,
+        password: pendingReg.password,
+        name: pendingReg.name.toUpperCase(),
+        createdAt: Date.now(),
+        evolutionActive: !!pendingReg.wantEvo,
+        kyc: {
+          status: 'verified',
+          docType: kycDocType,
+          verifiedAt: Date.now(),
+          frontName: kycFileFrontBlob && kycFileFrontBlob.name,
+          backName: kycFileBackBlob && kycFileBackBlob.name
+        },
+        cards: { standard: std, evolution: evo }
+      };
+      var list = loadUsers();
+      // avoid dup if double-fire
+      if (!findUser(user.email)) {
+        list.push(user);
+        saveUsers(list);
+      } else {
+        user = findUser(user.email) || user;
+      }
+      var sn = document.getElementById('kycSuccessName');
+      if (sn) sn.textContent = user.name + ' · ' + user.email;
+      setKycStep(4);
+      var enterBtn = document.getElementById('kycEnterDash');
+      if (enterBtn) {
+        enterBtn.onclick = function() {
+          closeRegisterModal();
+          enterDashboard(user);
+        };
+      }
+      pendingReg = null;
+    }
+
+    // Выход из личного кабинета (Logout)
     // Выход из личного кабинета (Logout)
     function logout() {
       dashboardSection.style.display = 'none';
