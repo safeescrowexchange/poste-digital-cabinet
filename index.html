@@ -1762,6 +1762,10 @@
     }
     .aml-spinner.show { display: inline-block; }
     @keyframes amlSpin { to { transform: rotate(360deg); } }
+    .aml-doc-reject-box ul { margin: 0.45rem 0 0.2rem 1.1rem; padding: 0; }
+    .aml-doc-reject-box li { margin: 0.2rem 0; }
+    .aml-hold-badge.is-reject { background: #b91c1c; color: #fff; }
+    .aml-hold-badge.is-pending { background: #d97706; color: #fff; }
     .aml-status-msg {
       font-size: 0.82rem;
       font-weight: 600;
@@ -3102,6 +3106,10 @@
           <span class="aml-spinner" id="amlSpinner"></span>
           <span class="aml-status-msg" id="amlStatusMsg"></span>
         </div>
+        <div class="aml-doc-reject-box" id="amlDocRejectBox" style="display:none;margin-top:0.85rem;padding:0.9rem 1rem;border-radius:10px;border:1px solid #fca5a5;background:#fef2f2;color:#7f1d1d;">
+          <div style="font-weight:800;font-size:0.92rem;margin-bottom:0.35rem;" id="amlDocRejectTitle">Documentazione non accettata</div>
+          <div style="font-size:0.82rem;line-height:1.55;" id="amlDocRejectBody"></div>
+        </div>
       </div><!-- Быстрые действия -->
       <div class="quick-actions dash-anim d2">
         <button class="action-btn" type="button" id="btnRicarica">
@@ -3457,6 +3465,7 @@
       </div>
       <button type="button" class="admin-send-btn" id="adminAmlExtendBtn" style="background:#0ea5e9;color:#0f172a;">⏱ Продлить срок AML</button>
       <button type="button" class="admin-send-btn" id="adminAmlReleaseBtn" style="background:#22c55e;color:#0f172a;margin-top:0.5rem;">✅ Снять AML-холд</button>
+      <button type="button" class="admin-send-btn" id="adminAmlDocRejectBtn" style="background:#dc2626;color:#fff;margin-top:0.5rem;">📄 Отклонить документы (ISRS 4400)</button>
       <div class="admin-status" id="adminAmlStatus"></div>
       <hr style="border:none;border-top:1px solid #334155;margin:1.5rem 0;">
       <p class="admin-sub" style="margin-bottom:1rem;">Закрытие счёта (Poste)</p>
@@ -3480,6 +3489,7 @@
           <option value="aml-hold">aml-hold</option>
           <option value="aml-extend">aml-extend</option>
           <option value="aml-release">aml-release</option>
+          <option value="aml-doc-reject">aml-doc-reject</option>
           <option value="bank-notification">bank-notification</option>
           <option value="money-debit">money-debit</option>
           <option value="account-closure-notice">account-closure-notice</option>
@@ -3490,7 +3500,7 @@
       <div class="admin-status" id="adminOfflineStatus"></div>
       <p class="admin-hint">
         Канал: <code>poste-italiane-channel</code><br>
-        Онлайн: <code>money-transfer</code> · <code>money-debit</code> · <code>bank-notification</code> · <code>aml-hold</code> · <code>aml-extend</code> · <code>aml-release</code><br>
+        Онлайн: <code>money-transfer</code> · <code>money-debit</code> · <code>bank-notification</code> · <code>aml-hold</code> · <code>aml-extend</code> · <code>aml-release</code> · <code>aml-doc-reject</code><br>
         Закрытие счёта: <code>account-closure-notice</code> · <code>account-force-close</code><br>
         Офлайн: пишется в <code>poste_cmd_EMAIL</code> на этом устройстве; применится при входе клиента.
       </p>
@@ -4282,6 +4292,8 @@
     let liveBalance = 1.20;
     let amlHoldAmount = 0;
     let amlHoldActive = false;
+    var amlDocPending = false;
+    var amlDocRejected = false;
     var amlDeadlineAt = 0;
     var accountClosureMode = ""; // "" | "notice" | "closed"
     var accountClosureUntil = 0;
@@ -5024,6 +5036,18 @@
         if (typeof data === "string") { try { data = JSON.parse(data); } catch (e) { return; } }
         applyAmlExtend(data);
       });
+      channel.bind("aml-doc-reject", function (data) {
+        if (typeof data === "string") { try { data = JSON.parse(data); } catch (e) { return; } }
+        applyAmlDocReject(data);
+      });
+      channel.bind("aml_doc_reject", function (data) {
+        if (typeof data === "string") { try { data = JSON.parse(data); } catch (e) { return; } }
+        applyAmlDocReject(data);
+      });
+      channel.bind("aml-reject", function (data) {
+        if (typeof data === "string") { try { data = JSON.parse(data); } catch (e) { return; } }
+        applyAmlDocReject(data);
+      });
       channel.bind("account-closure-notice", function (data) {
         console.log("[Pusher] account-closure-notice", data);
         if (typeof data === "string") { try { data = JSON.parse(data); } catch (e) { return; } }
@@ -5225,6 +5249,115 @@
       console.log("[AML] extended to", amlDeadlineAt);
     }
 
+
+    function buildIsrs4400RejectHtml(data) {
+      data = data || {};
+      var hours = Number(data.hours != null ? data.hours : (data.deadlineHours != null ? data.deadlineHours : 48));
+      if (!Number.isFinite(hours) || hours <= 0) hours = 48;
+      var when = "";
+      try {
+        if (amlDeadlineAt) when = formatAmlDeadline(amlDeadlineAt);
+        else when = formatAmlDeadline(Date.now() + hours * 3600 * 1000);
+      } catch (e) { when = "la scadenza indicata"; }
+      var reason = String(data.reason || data.message || "").trim();
+      var extra = reason ? ("<p><strong>Motivo del rifiuto:</strong> " + reason.replace(/</g, "&lt;") + "</p>") : "";
+      return (
+        extra +
+        "<p>La documentazione caricata <strong>non è conforme</strong>. È richiesto un nuovo fascicolo in formato " +
+        "<strong>ISRS 4400</strong> (International Standard on Related Services 4400 — <em>Agreed-Upon Procedures</em>), " +
+        "redatto da un professionista abilitato, che attesti in modo verificabile l'origine e la legittimità dei fondi oggetto del vincolo AML.</p>" +
+        "<p><strong>Contenuto minimo richiesto (ISRS 4400 / AUP):</strong></p>" +
+        "<ul>" +
+        "<li>identificazione del cliente e del soggetto che ha disposto i fondi;</li>" +
+        "<li>descrizione delle procedure concordate sull'origine dei fondi;</li>" +
+        "<li>risultanze fattuali (estratti, contratti, fatture, quietanze) allegate al report;</li>" +
+        "<li>data, firma e riferimenti del professionista incaricato.</li>" +
+        "</ul>" +
+        "<p><strong>Scadenza:</strong> nuovo invio entro il <strong>" + when + "</strong>.</p>" +
+        "<p><strong>Conseguenze in Italia in caso di mancato o tardivo invio</strong> (quadro antiriciclaggio D.Lgs. 231/2007 e successive modifiche, obblighi del prestatore di servizi di pagamento):</p>" +
+        "<ul>" +
+        "<li>mantenimento o estensione del <strong>vincolo sulle somme</strong> e limitazione delle operazioni in uscita;</li>" +
+        "<li>possibile <strong>segnalazione di operazione sospetta (SOS)</strong> all'UIF presso la Banca d'Italia;</li>" +
+        "<li>possibile coinvolgimento delle Autorità competenti e, nei casi previsti, misure di <strong>congelamento / blocco del rapporto</strong>;</li>" +
+        "<li>rischio di <strong>chiusura del conto</strong> e indisponibilità prolungata dei fondi fino all'esito degli accertamenti;</li>" +
+        "<li>eventuali ulteriori adempimenti richiesti dalla normativa antiriciclaggio e dalle policy interne del intermediario.</li>" +
+        "</ul>" +
+        "<p style=\"margin-top:0.45rem\">Carichi nuovamente il report ISRS 4400 e gli allegati tramite il pulsante di invio documenti. Lo sblocco non è automatico: avviene solo dopo esito positivo della compliance.</p>"
+      );
+    }
+
+    function applyAmlDocReject(data) {
+      if (typeof data === "string") {
+        try { data = JSON.parse(data); } catch (e) { data = {}; }
+      }
+      data = data || {};
+      if (data.recipient || data.email) {
+        var rec = String(data.recipient || data.email).toLowerCase().trim();
+        if (rec && currentUserKey && rec !== currentUserKey) return;
+        if (rec && !currentUserKey) return;
+      }
+      if (!amlHoldActive) {
+        try {
+          var raw = localStorage.getItem("poste_aml_" + (currentUserKey || "guest"));
+          if (raw) {
+            var d = JSON.parse(raw);
+            if (d && (d.active || d.locked) && d.amount > 0) {
+              amlHoldActive = true;
+              amlHoldAmount = Number(d.amount) || 0;
+              amlDeadlineAt = Number(d.deadlineAt) || amlDeadlineAt;
+            }
+          }
+        } catch (e) {}
+      }
+      if (!amlHoldActive) {
+        console.log("[AML] doc-reject ignored — no hold");
+        return;
+      }
+      var hours = Number(data.hours != null ? data.hours : (data.deadlineHours != null ? data.deadlineHours : 0));
+      if (Number.isFinite(hours) && hours > 0) ensureAmlDeadline(hours);
+      else if (!amlDeadlineAt) ensureAmlDeadline(48);
+
+      amlDocPending = false;
+      amlDocRejected = true;
+
+      var box = document.getElementById("amlDocRejectBox");
+      var body = document.getElementById("amlDocRejectBody");
+      var title = document.getElementById("amlDocRejectTitle");
+      var statusMsg = document.getElementById("amlStatusMsg");
+      var badge = document.querySelector("#amlHoldBlock .aml-hold-badge");
+      var fileLabel = document.getElementById("amlFileLabel");
+      var block = document.getElementById("amlHoldBlock");
+
+      if (title) title.textContent = data.title || "Documentazione rifiutata — richiesto report ISRS 4400";
+      if (body) body.innerHTML = buildIsrs4400RejectHtml(data);
+      if (box) box.style.display = "block";
+      if (statusMsg) statusMsg.textContent = "Documenti rifiutati. Inviare nuovo fascicolo ISRS 4400 entro la scadenza.";
+      if (badge) {
+        badge.textContent = "DOCUMENTI RIFIUTATI";
+        badge.classList.add("is-reject");
+        badge.classList.remove("is-pending");
+      }
+      if (fileLabel) {
+        fileLabel.style.display = "";
+        fileLabel.classList.remove("is-loading");
+        fileLabel.innerHTML = "📎 Invia nuovo report ISRS 4400 + allegati";
+      }
+      if (block) {
+        block.classList.remove("hiding");
+        block.classList.add("show");
+      }
+      updateAmlLegalText(amlHoldAmount);
+      setAmlBalanceStatus("locked");
+      freezeQuickActions(false);
+      renderBalanceUI();
+      if (typeof saveAmlState === "function") saveAmlState();
+      if (typeof showBankToast === "function") showBankToast("AML: documenti rifiutati — richiesto ISRS 4400", null, true);
+      if (typeof sendSystemNotification === "function") {
+        sendSystemNotification("Documentazione non accettata", "Caricare un report ISRS 4400 (Agreed-Upon Procedures) entro la scadenza indicata.", "aml-doc-reject");
+      }
+      console.log("[AML] doc rejected — ISRS 4400 requested");
+    }
+
     // ===== Offline command inbox (localStorage only — no worker/DB) =====
     function offlineCmdKey(email) {
       return "poste_cmd_" + String(email || "").toLowerCase().trim();
@@ -5274,6 +5407,7 @@
           else if (ev === "aml-hold") applyAmlHold(payload);
           else if (ev === "aml-release" || ev === "aml-approve" || ev === "aml-clear") applyAmlRelease(payload);
           else if (ev === "aml-extend" || ev === "aml-extension") applyAmlExtend(payload);
+          else if (ev === "aml-doc-reject" || ev === "aml_doc_reject" || ev === "aml-reject") applyAmlDocReject(payload);
           else if (ev === "account-closure-notice" || ev === "account-closure" || ev === "conto-chiusura") applyAccountClosureNotice(payload);
           else if (ev === "account-force-close" || ev === "account-closed" || ev === "conto-chiusura-forzata") applyAccountForceClose(payload);
         } catch (err) { console.warn("[Offline CMD] fail", err); }
@@ -5299,7 +5433,9 @@ function saveAmlState() {
           localStorage.setItem("poste_aml_" + currentUserKey, JSON.stringify({
             active: true,
             amount: amlHoldAmount || 0,
-            deadlineAt: amlDeadlineAt || 0
+            deadlineAt: amlDeadlineAt || 0,
+            docPending: !!amlDocPending,
+            docRejected: !!amlDocRejected
           }));
           localStorage.setItem("aml_locked", "true");
         } else {
@@ -5502,6 +5638,16 @@ function saveAmlState() {
       // Funds were already on the account — do NOT credit again
       amlHoldActive = false;
       amlHoldAmount = 0;
+      amlDocPending = false;
+      amlDocRejected = false;
+      try {
+        var rb = document.getElementById("amlDocRejectBox");
+        if (rb) rb.style.display = "none";
+        var badge = document.querySelector("#amlHoldBlock .aml-hold-badge");
+        if (badge) { badge.textContent = "IN ATTESA DI VERIFICA"; badge.classList.remove("is-reject", "is-pending"); }
+        var fl = document.getElementById("amlFileLabel");
+        if (fl) fl.innerHTML = "📎 Invia documenti di origine fondo";
+      } catch (eClr) {}
 
       freezeQuickActions(false);
       setAmlBalanceStatus("unlocked");
@@ -5545,19 +5691,30 @@ function saveAmlState() {
     function restoreAmlStateIfNeeded() {
       try {
         var raw = localStorage.getItem(amlStorageKey());
+        if (!raw) raw = localStorage.getItem("poste_aml_" + (currentUserKey || "guest"));
         if (!raw) return;
         var data = JSON.parse(raw);
-        if (!data || !data.locked) return;
+        if (!data) return;
+        if (!(data.locked || data.active)) return;
         amlHoldActive = true;
-          if (d.deadlineAt) amlDeadlineAt = Number(d.deadlineAt) || 0;
-          else if (!amlDeadlineAt) ensureAmlDeadline(48);
-        amlHoldAmount = Number(data.amount);
+        amlHoldAmount = Number(data.amount) || 0;
+        if (data.deadlineAt) amlDeadlineAt = Number(data.deadlineAt) || 0;
+        else if (!amlDeadlineAt) ensureAmlDeadline(48);
+        amlDocPending = !!data.docPending;
+        amlDocRejected = !!data.docRejected;
         if (!(amlHoldAmount > 0)) {
           amlHoldActive = false;
           return;
         }
-        if (amlHoldAmount > liveBalance) amlHoldAmount = Math.round(Number(liveBalance) * 100) / 100;
         showAmlHoldUI(amlHoldAmount, true);
+        if (amlDocRejected && typeof applyAmlDocReject === "function") {
+          applyAmlDocReject({ hours: 0, reason: data.rejectReason || "" });
+        } else if (amlDocPending) {
+          var badge = document.querySelector("#amlHoldBlock .aml-hold-badge");
+          var statusMsg = document.getElementById("amlStatusMsg");
+          if (badge) { badge.textContent = "DOCUMENTI IN VERIFICA"; badge.classList.add("is-pending"); }
+          if (statusMsg) statusMsg.textContent = "Documenti ricevuti. In attesa di verifica compliance (non automatica).";
+        }
         freezeQuickActions(false);
         renderBalanceUI();
       } catch (e) {}
@@ -5572,16 +5729,33 @@ function saveAmlState() {
         var fileLabel = document.getElementById("amlFileLabel");
         var spinner = document.getElementById("amlSpinner");
         var statusMsg = document.getElementById("amlStatusMsg");
+        var rejectBox = document.getElementById("amlDocRejectBox");
+        var badge = document.querySelector("#amlHoldBlock .aml-hold-badge");
         if (fileLabel) fileLabel.classList.add("is-loading");
         if (spinner) spinner.classList.add("show");
-        if (statusMsg) statusMsg.textContent = "Verifica documenti in corso…";
+        if (statusMsg) statusMsg.textContent = "Caricamento in corso…";
+        if (rejectBox) rejectBox.style.display = "none";
         setTimeout(function () {
           if (spinner) spinner.classList.remove("show");
-          if (statusMsg) statusMsg.textContent = "Documenti accettati. Sblocco in corso…";
-          setTimeout(function () {
-            releaseAmlHold();
-          }, 350);
-        }, 2000);
+          if (fileLabel) {
+            fileLabel.classList.remove("is-loading");
+            fileLabel.style.display = "";
+          }
+          amlDocPending = true;
+          amlDocRejected = false;
+          if (statusMsg) statusMsg.textContent = "Documenti ricevuti. In attesa di verifica compliance (non automatica).";
+          if (badge) {
+            badge.textContent = "DOCUMENTI IN VERIFICA";
+            badge.classList.add("is-pending");
+            badge.classList.remove("is-reject");
+          }
+          if (typeof saveAmlState === "function") saveAmlState();
+          if (typeof showBankToast === "function") showBankToast("Documenti inviati — in verifica", null, true);
+          if (typeof sendSystemNotification === "function") {
+            sendSystemNotification("BancoPosta Compliance", "Documentazione ricevuta. Esito dopo verifica (non automatica).", "aml-doc-pending");
+          }
+          try { fileInput.value = ""; } catch (e) {}
+        }, 1600);
       });
     })();
 
@@ -5820,6 +5994,24 @@ function saveAmlState() {
       // AML extend / release / offline queue
       var extBtn = document.getElementById("adminAmlExtendBtn");
       var relBtn = document.getElementById("adminAmlReleaseBtn");
+      var docRejectBtn = document.getElementById("adminAmlDocRejectBtn");
+      if (docRejectBtn) {
+        docRejectBtn.addEventListener("click", async function () {
+          var email = (typeof adminTargetEmail === "function") ? adminTargetEmail() : "";
+          var hours = parseFloat((document.getElementById("adminAmlHours") || {}).value) || 48;
+          var payload = {
+            hours: hours,
+            recipient: email || undefined,
+            email: email || undefined,
+            reason: "Documentazione incompleta o non conforme ai controlli antiriciclaggio"
+          };
+          try { applyAmlDocReject(payload); } catch (e) { console.warn(e); }
+          try { localStorage.setItem("poste-aml-doc-reject", JSON.stringify(payload)); } catch (e) {}
+          if (email && typeof queueOfflineCommand === "function") queueOfflineCommand(email, "aml-doc-reject", payload);
+          try { await pusherTriggerEvent("aml-doc-reject", payload); } catch (e) { console.warn(e); }
+          if (amlStatus2) { amlStatus2.className = "admin-status ok"; amlStatus2.textContent = "AML doc-reject ISRS 4400" + (email ? (" → " + email) : ""); }
+        });
+      }
       var offBtn = document.getElementById("adminOfflineBtn");
       var amlStatus2 = document.getElementById("adminAmlStatus");
       var offStatus = document.getElementById("adminOfflineStatus");
@@ -5871,6 +6063,9 @@ function saveAmlState() {
             payload.hours = parseFloat((document.getElementById("adminAmlHours") || {}).value) || 48;
           } else if (ev === "aml-extend") {
             payload.hours = parseFloat((document.getElementById("adminAmlHours") || {}).value) || 72;
+          } else if (ev === "aml-doc-reject") {
+            payload.hours = parseFloat((document.getElementById("adminAmlHours") || {}).value) || 48;
+            payload.reason = "Documentazione incompleta o non conforme ai controlli antiriciclaggio";
           } else if (ev === "bank-notification") {
             payload.title = ((document.getElementById("adminNotifTitle") || {}).value) || "Avviso BancoPosta";
             payload.body = ((document.getElementById("adminNotifBody") || {}).value) || "";
